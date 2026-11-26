@@ -1,0 +1,27 @@
+<header>
+	<nav class="wrap">
+		<div class="logo">
+			<img src="favicon.svg" alt="Logo TC Lanrivoaré" class="logo-mark">
+			TC Lanrivoaré
+		</div>
+		<button type="button" class="nav-toggle" aria-label="Menu" aria-expanded="false">
+			<span></span><span></span><span></span>
+		</button>
+		<div class="nav-collapsible">
+			<div class="nav-links">
+				<a href="/">Accueil</a>
+				<a href="/school">École de tennis</a>
+				<a href="/news">Actualités</a>
+				<a href="/team">Equipe</a>
+				<a href="/contact">Contact</a>
+			</div>
+			<div class="nav-actions">
+				<a href="/" class="btn-reserve">Réserver un court</a>
+				@if (auth.loaded()) {
+					@if (auth.user()) { <a href="/profile" class="nav-account">Mon compte</a> }
+					@else { <a href="/auth" class="nav-account">Connexion</a> }
+				}
+			</div>
+		</div>
+	</nav>
+</header>
