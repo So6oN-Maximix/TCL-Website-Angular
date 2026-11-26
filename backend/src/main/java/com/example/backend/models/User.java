@@ -3,7 +3,9 @@ package com.example.backend.models;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcType;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.dialect.type.PostgreSQLEnumJdbcType;
 
 import com.example.backend.enums.Role;
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -19,7 +21,7 @@ public class User {
     @Column(name = "password") @NotBlank @JsonIgnore private String password;
     @Column(name = "firstName") @NotBlank private String firstName;
     @Column(name = "lastName") @NotBlank private String lastName;
-    @Enumerated(EnumType.STRING) @Column(name = "role") private Role role; 
+    @Enumerated(EnumType.STRING) @JdbcType(PostgreSQLEnumJdbcType.class) @Column(name = "role") private Role role; 
     @Column(name = "sectionId") private Long sectionId;
     @Column(name = "licence") private String licence;
     @Column(name = "phone") private String phone;

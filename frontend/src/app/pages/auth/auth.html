@@ -31,9 +31,6 @@
                             <a href="/" style="font-size: 13px; color: var(--ink-soft);" (click)="$event.preventDefault(); setPanel('forgot')">Mot de passe oublié ?</a>
                         </div>
                     </div>
-                    @if (error()) {
-                        <p class="auth-error">{{ error() }}</p>
-                    }
                     <button type="submit" class="btn-primary btn-block" [class.btn-loading]="loading()" [disabled]="loading()">Se connecter</button>
                 </form>
 

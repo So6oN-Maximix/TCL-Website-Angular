@@ -4,6 +4,7 @@ import { FormsModule } from "@angular/forms";
 import { Title } from "@angular/platform-browser";
 import { Router } from "@angular/router";
 import { AuthService } from "../../services/auth.service";
+import { ToastService } from "../../services/toast";
 
 type Panel = "login" | "signup" | "forgot";
 
@@ -17,6 +18,7 @@ export class Auth {
 	private http = inject(HttpClient);
 	private router = inject(Router);
 	private auth = inject(AuthService);
+	private toast = inject(ToastService);
 
 	loading = signal(false);
 	panel = signal<Panel>("login");
@@ -39,8 +41,14 @@ export class Auth {
 	login() {
 		this.loading.set(true);
 		this.auth.login(this.loginData).subscribe({
-			next: () => { this.loading.set(false); this.router.navigate(["/profile"]) },
-			error: () => { this.loading.set(false); this.error.set("Identifiants incorrects") }
+			next: () => {
+				this.loading.set(false);
+				this.router.navigate(["/profile"]);
+			},
+			error: () => {
+				this.loading.set(false);
+				this.toast.send("Identifiants incorrects", "error");
+			}
 		});
 	}
 

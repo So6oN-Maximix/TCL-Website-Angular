@@ -16,42 +16,45 @@
 <section class="profile-top">
 	<div class="wrap">
 		<div class="profile-header">
-			<div class="avatar">ML</div>
+			<div class="avatar">{{ user()?.firstName[0] ?? "" | uppercase }}{{ user()?.lastName[0] ?? "" | uppercase }}</div>
 			<div>
 				<div class="profile-name-row">
-					<span class="profile-name">Maxime LEOST</span>
-					<span class="role-badge">Visiteur</span>
+					<span class="profile-name">{{ user()?.firstName }} {{ user()?.lastName | uppercase }}</span>
+					<span class="role-badge">{{ NOT_ADMIN.includes(user()?.role) ? user()?.role : "Administrateur" }}</span>
 				</div>
 				<div class="profile-meta" hidden>Licencié depuis XXX · Membre actif</div>
 			</div>
 			<a href="/reservation" class="btn-primary profile-cta" hidden>Réserver un créneau</a>
 		</div>
 
-		<div class="profile-stats" hidden>
-			<div class="profile-stat">
-				<div class="num">XXX</div>
-				<div class="label">Réservations cette saison</div>
-			</div>
-			<div class="profile-stat">
-				<div class="num">XXX</div>
-				<div class="label">Créneaux à venir</div>
-			</div>
-			<div class="profile-stat">
-				<div class="num">XXX</div>
-				<div class="label">Arrivée au club</div>
-			</div>
-			<div class="profile-stat profile-stat-status">
-				<div class="num">...</div>
-				<div class="label">Cotisation 2025–2026</div>
-			</div>
-		</div>
-		<div class="visitor-banner">
-			<div>
-				<h3>Vous n'êtes pas encore licencié·e</h3>
-				<p>Créez votre dossier de licence pour accéder aux réservations de courts, aux tarifs adhérents et à la vie du club.</p>
-			</div>
-			<a href="/" class="btn-primary">Devenir membre licencié</a>
-		</div>
+        @if (user()?.role !== "VISITEUR") {
+            <div class="profile-stats">
+                <div class="profile-stat">
+                    <div class="num">XXX</div>
+                    <div class="label">Réservations cette saison</div>
+                </div>
+                <div class="profile-stat">
+                    <div class="num">XXX</div>
+                    <div class="label">Créneaux à venir</div>
+                </div>
+                <div class="profile-stat">
+                    <div class="num">XXX</div>
+                    <div class="label">Arrivée au club</div>
+                </div>
+                <div class="profile-stat profile-stat-status">
+                    <div class="num">{{ user()?.cotisationPayed ? "Payée" : "En attente" }}</div>
+                    <div class="label">Cotisation 2025–2026</div>
+                </div>
+            </div>
+        } @else {
+            <div class="visitor-banner">
+                <div>
+                    <h3>Vous n'êtes pas encore licencié·e</h3>
+                    <p>Créez votre dossier de licence pour accéder aux réservations de courts, aux tarifs adhérents et à la vie du club.</p>
+                </div>
+                <a href="/" class="btn-primary">Devenir membre licencié</a>
+            </div>
+        }
 	</div>
 </section>
 
@@ -61,33 +64,47 @@
 			<div id="personal-info">
 				<div class="block-head">
 					<h3>Informations</h3>
-					<button type="button" class="btn-outline btn-small">Modifier</button>
+					<button type="button" class="btn-outline btn-small" (click)="toggleModifyForm()">Modifier</button>
 				</div>
 				<div class="info-list">
-					<div class="info-row"><span class="k">Prénom</span><span class="v">...</span></div>
-					<div class="info-row"><span class="k">Nom</span><span class="v">...</span></div>
-					<div class="info-row"><span class="k">E-mail</span><span class="v">...</span></div>
-					<div class="info-row"><span class="k">Téléphone</span><span class="v">...</span></div>
-					<div class="info-row" hidden><span class="k">N° de licence FFT</span><span class="v">...</span></div>
-					<div class="info-row" hidden><span class="k">Cotisation 2025-2026</span><span class="v">...</span></div>
-					<div class="info-row"><span class="k">Statut</span><span class="v badge-pending">Compte visiteur</span></div>
+					<div class="info-row"><span class="k">Prénom</span><span class="v">{{ user()?.firstName }}</span></div>
+					<div class="info-row"><span class="k">Nom</span><span class="v">{{ user()?.lastName }}</span></div>
+					<div class="info-row"><span class="k">E-mail</span><span class="v">{{ user()?.email }}</span></div>
+					<div class="info-row"><span class="k">Téléphone</span><span class="v" [class.empty]="!user()?.phone">{{ formatPhoneUX(user()?.phone) ?? "Pas de téléphone" }}</span></div>
+                    @if (user()?.role === "VISITEUR") {
+					    <div class="info-row"><span class="k">Statut</span><span class="v badge-pending">Compte visiteur</span></div>
+                    } @else {
+                        <div class="info-row"><span class="k">N° de licence FFT</span><span class="v" [class.empty]="!user()?.licence">{{ user()?.licence ?? "Pas de Licence" }}</span></div>
+                        <div class="info-row"><span class="k">Cotisation 2025-2026</span><span class="v">{{ user()?.cotisationPayed ? "Payée" : "En attente" }}</span></div>
+                    }
 				</div>
 			</div>
 
-			<div hidden>
-				<div class="block-head">
-					<h3>Mes réservations</h3>
-					<span class="block-count">XXX à venir</span>
-				</div>
+            @if (user()?.role !== "VISITEUR") {
+                <div>
+                    <div class="block-head">
+                        <h3>Mes réservations</h3>
+                        <span class="block-count">XXX à venir</span>
+                    </div>
 
-				<div class="reservations-group">
-					<div class="reservations-label">À venir</div>
-					<div class="info-list"></div>
+                    <div class="reservations-group">
+                        <div class="reservations-label">À venir</div>
+                        <div class="info-list"></div>
 
-					<div class="reservations-label">Passées</div>
-					<div class="info-list"></div>
-				</div>
-			</div>
+                        <div class="reservations-label">Passées</div>
+                        <div class="info-list"></div>
+                    </div>
+                </div>
+            } @else {
+                <div>
+                    <div class="block-head">
+                        <h3>Réservations</h3>
+                    </div>
+                    <div class="visitor-note">
+                        <p>La réservation de courts est réservée aux membres licenciés du club. Une fois votre dossier de licence validé, vous retrouverez ici vos créneaux.</p>
+                    </div>
+                </div>
+            }
 
 			<!-- Modale de confirmation d'annulation -->
 			<div class="modal-overlay" id="cancel-booking-modal-overlay" hidden>
@@ -110,106 +127,100 @@
 				</div>
 			</div>
 
-			<div class="modal-overlay" hidden>
-				<div class="modal" role="dialog" aria-modal="true">
-					<div class="modal-head">
-						<h3 id="edit-profile-modal-title">Modifier mes informations</h3>
-						<button type="button" class="modal-close" id="edit-profile-modal-close" aria-label="Fermer">&times;</button>
-					</div>
+            @if (showModifyForm()) {
+                <div class="modal-overlay">
+                    <div class="modal" role="dialog" aria-modal="true">
+                        <div class="modal-head">
+                            <h3 id="edit-profile-modal-title">Modifier mes informations</h3>
+                            <button type="button" class="modal-close" id="edit-profile-modal-close" aria-label="Fermer" (click)="toggleModifyForm()">&times;</button>
+                        </div>
 
-					<form>
-						<div class="form-group">
-							<label for="editFirstName">Prénom</label>
-							<input type="text" id="editFirstName" name="firstName" required>
-						</div>
-						<div class="form-group">
-							<label for="editLastName">Nom</label>
-							<input type="text" id="editLastName" name="lastName" required>
-						</div>
-						<div class="form-group">
-							<label for="editEmail">E-mail</label>
-							<input type="email" id="editEmail" name="email" required>
-						</div>
-						<div class="form-group">
-							<label for="editPhone">Téléphone</label>
-							<input type="tel" id="editPhone" name="phone" required>
-						</div>
+                        <form (ngSubmit)="saveInfos()">
+                            <div class="form-group">
+                                <label for="editFirstName">Prénom</label>
+                                <input type="text" id="editFirstName" name="firstName" [(ngModel)]="profileData.firstName" required />
+                            </div>
+                            <div class="form-group">
+                                <label for="editLastName">Nom</label>
+                                <input type="text" id="editLastName" name="lastName" [(ngModel)]="profileData.lastName" required />
+                            </div>
+                            <div class="form-group">
+                                <label for="editEmail">E-mail</label>
+                                <input type="email" id="editEmail" name="email" [(ngModel)]="profileData.email" required />
+                            </div>
+                            <div class="form-group">
+                                <label for="editPhone">Téléphone</label>
+                                <input type="tel" id="editPhone" name="phone" [(ngModel)]="profileData.phone" required />
+                            </div>
 
-						<p class="modal-note">Le numéro de licence FFT, le rôle et le statut de cotisation ne sont modifiables que par le bureau du club.</p>
-						<p class="modal-status" id="edit-profile-status" hidden></p>
+                            <p class="modal-note">Le numéro de licence FFT, le rôle et le statut de cotisation ne sont modifiables que par le bureau du club.</p>
 
-						<div class="modal-actions">
-							<button type="submit" class="btn-primary" id="save-profile-btn">Enregistrer</button>
-							<button type="button" class="btn-outline btn-small">Annuler</button>
-						</div>
-					</form>
-				</div>
-			</div>
-
-			<div>
-				<div class="block-head">
-					<h3>Réservations</h3>
-				</div>
-				<div class="visitor-note">
-					<p>La réservation de courts est réservée aux membres licenciés du club. Une fois votre dossier de licence validé, vous retrouverez ici vos créneaux.</p>
-				</div>
-			</div>
+                            <div class="modal-actions">
+                                <button type="submit" class="btn-primary">Enregistrer</button>
+                                <button type="button" class="btn-outline btn-small" (click)="toggleModifyForm()">Annuler</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            }
 		</div>
 	</div>
 </section>
 
-<section class="section-tinted" hidden>
-	<div class="wrap">
-		<div class="block-head">
-			<h3>Administration du club</h3>
-			<span class="role-badge role-badge-admin">Administrateur</span>
-		</div>
+@if (!NOT_ADMIN.includes(user()?.role)) {
+    <section class="section-tinted">
+        <div class="wrap">
+            <div class="block-head">
+                <h3>Administration du club</h3>
+                <span class="role-badge role-badge-admin">Administrateur</span>
+            </div>
 
-		<div class="admin-quick-links">
-			<a href="/members" class="admin-quick-link">
-				<strong>Membres</strong>
-				<span>Rôles, cotisations, licences</span>
-			</a>
-			<a href="/teams" class="admin-quick-link">
-				<strong>Équipes</strong>
-				<span>Composition, résultats</span>
-			</a>
-			<a href="/indisponibility" class="admin-quick-link">
-				<strong>Indisponibilités</strong>
-				<span>Bloquer des créneaux</span>
-			</a>
-		</div>
+            <div class="admin-quick-links">
+                <a href="/members" class="admin-quick-link">
+                    <strong>Membres</strong>
+                    <span>Rôles, cotisations, licences</span>
+                </a>
+                <a href="/teams" class="admin-quick-link">
+                    <strong>Équipes</strong>
+                    <span>Composition, résultats</span>
+                </a>
+                <a href="/indisponibility" class="admin-quick-link">
+                    <strong>Indisponibilités</strong>
+                    <span>Bloquer des créneaux</span>
+                </a>
+            </div>
 
-		<div class="profile-stats admin-stats">
-			<div class="profile-stat">
-				<div class="num">XXX</div>
-				<div class="label">Licenciés actifs</div>
-			</div>
-			<div class="profile-stat">
-				<div class="num">XXX</div>
-				<div class="label">Visiteurs en attente</div>
-			</div>
-			<div class="profile-stat">
-				<div class="num">XXX</div>
-				<div class="label">Réservations aujourd'hui</div>
-			</div>
-			<div class="profile-stat">
-				<div class="num">XXX</div>
-				<div class="label">Admins</div>
-			</div>
-		</div>
+            <div class="profile-stats admin-stats">
+                <div class="profile-stat">
+                    <div class="num">XXX</div>
+                    <div class="label">Licenciés actifs</div>
+                </div>
+                <div class="profile-stat">
+                    <div class="num">XXX</div>
+                    <div class="label">Visiteurs en attente</div>
+                </div>
+                <div class="profile-stat">
+                    <div class="num">XXX</div>
+                    <div class="label">Réservations aujourd'hui</div>
+                </div>
+                <div class="profile-stat">
+                    <div class="num">XXX</div>
+                    <div class="label">Admins</div>
+                </div>
+            </div>
 
-		<div class="admin-table-wrap">
-			<div class="admin-table-head">
-				<span>Membre</span>
-				<span>Statut</span>
-				<span>Rôle</span>
-				<span>Poste</span>
-				<span>Actions</span>
-			</div>
-		</div>
-	</div>
-</section>
+            <div class="admin-table-wrap">
+                <div class="admin-table-head">
+                    <span>Membre</span>
+                    <span>Statut</span>
+                    <span>Rôle</span>
+                    <span>Poste</span>
+                    <span>Actions</span>
+                </div>
+            </div>
+        </div>
+    </section>
+}
 
 <section>
 	<div class="wrap">

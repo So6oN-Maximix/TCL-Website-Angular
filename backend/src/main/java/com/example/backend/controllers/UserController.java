@@ -3,6 +3,8 @@ package com.example.backend.controllers;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -14,6 +16,7 @@ import com.example.backend.services.UserService;
 
 import jakarta.validation.Valid;
 
+import com.example.backend.dto.UpdateProfileRequest;
 import com.example.backend.models.User;
 
 @RestController @RequestMapping("/users")
@@ -25,4 +28,9 @@ public class UserController {
     @GetMapping() public List<User> findAll() { return userService.getUserRepository().findAll(); }
     
     @PostMapping @ResponseStatus(HttpStatus.CREATED) public User create(@Valid @RequestBody User user) { return userService.signup(user); }
+
+    @PostMapping("/save") public ResponseEntity<?> save(@Valid @RequestBody UpdateProfileRequest request, Authentication authentication) {
+        Long id = Long.parseLong(authentication.getName());
+        return ResponseEntity.ok(userService.updateProfile(id, request));
+    }
 }

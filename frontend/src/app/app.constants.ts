@@ -1,0 +1,1 @@
+export const NOT_ADMIN = ["VISITEUR", "MEMBRE"] as const;

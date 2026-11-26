@@ -39,7 +39,7 @@ public class AuthController {
                 if (httpRequest.getSession(false) != null) httpRequest.changeSessionId();
 
                 var auth = UsernamePasswordAuthenticationToken.authenticated(
-                    user.getEmail(), null,
+                    String.valueOf(user.getId()), null,
                     List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole())));
                 var context = SecurityContextHolder.createEmptyContext();
                 context.setAuthentication(auth);
@@ -53,7 +53,7 @@ public class AuthController {
 
     @GetMapping("/me")
     public ResponseEntity<?> me(Authentication authentication) {
-        return userService.findByEmail(authentication.getName())
+        return userService.findById(Long.parseLong(authentication.getName()))
             .<ResponseEntity<?>>map(ResponseEntity::ok)
             .orElse(ResponseEntity.status(HttpStatus.UNAUTHORIZED).build());
     }
