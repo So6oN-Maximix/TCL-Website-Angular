@@ -5,21 +5,21 @@ import { AuthService } from "../../services/auth.service";
 import { NOT_ADMIN } from "../../app.constants";
 import { formatPhoneGlobal, formatPhoneUX } from "../../app.utils";
 
-import { UpperCasePipe } from "@angular/common";
+import { UpperCasePipe, DatePipe } from "@angular/common";
 import { ToastService } from "../../services/toast";
 import { FormsModule } from "@angular/forms";
 import { HttpClient } from "@angular/common/http";
 
 @Component({
   selector: "app-profile",
-  imports: [FormsModule, UpperCasePipe],
+  imports: [FormsModule, UpperCasePipe, DatePipe],
   templateUrl: "./profile.html",
   styleUrl: "./profile.css",
 })
 export class Profile {
   private auth = inject(AuthService);
   private router = inject(Router);
-  private http = inject(HttpClient)
+  private http = inject(HttpClient);
   private toast = inject(ToastService);
 
   readonly NOT_ADMIN = NOT_ADMIN;

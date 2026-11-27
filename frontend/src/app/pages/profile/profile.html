@@ -22,9 +22,13 @@
 					<span class="profile-name">{{ user()?.firstName }} {{ user()?.lastName | uppercase }}</span>
 					<span class="role-badge">{{ NOT_ADMIN.includes(user()?.role) ? user()?.role : "Administrateur" }}</span>
 				</div>
-				<div class="profile-meta" hidden>Licencié depuis XXX · Membre actif</div>
+                @if (user().role !== "VISITEUR") {
+				    <div class="profile-meta">Licencié depuis {{ user().memberSince | date:"yyyy" }} · Membre actif</div>
+                }
 			</div>
-			<a href="/reservation" class="btn-primary profile-cta" hidden>Réserver un créneau</a>
+            @if (user().role !== "VISITEUR") {
+			    <a href="/reservation" class="btn-primary profile-cta">Réserver un court</a>
+            }
 		</div>
 
         @if (user()?.role !== "VISITEUR") {
@@ -38,7 +42,7 @@
                     <div class="label">Créneaux à venir</div>
                 </div>
                 <div class="profile-stat">
-                    <div class="num">XXX</div>
+                    <div class="num">{{ user()?.memberSince | date:"yyyy" }}</div>
                     <div class="label">Arrivée au club</div>
                 </div>
                 <div class="profile-stat profile-stat-status">
@@ -206,16 +210,6 @@
                 <div class="profile-stat">
                     <div class="num">XXX</div>
                     <div class="label">Admins</div>
-                </div>
-            </div>
-
-            <div class="admin-table-wrap">
-                <div class="admin-table-head">
-                    <span>Membre</span>
-                    <span>Statut</span>
-                    <span>Rôle</span>
-                    <span>Poste</span>
-                    <span>Actions</span>
                 </div>
             </div>
         </div>

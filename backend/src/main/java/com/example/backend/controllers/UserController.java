@@ -25,7 +25,7 @@ public class UserController {
 
     public UserController(UserService userService) { this.userService = userService; }
 
-    @GetMapping() public List<User> findAll() { return userService.getUserRepository().findAll(); }
+    @GetMapping() public List<User> findAll() { return userService.findAllByOrderByLastNameAscFirstNameAsc(); }
     
     @PostMapping @ResponseStatus(HttpStatus.CREATED) public User create(@Valid @RequestBody User user) { return userService.signup(user); }
 

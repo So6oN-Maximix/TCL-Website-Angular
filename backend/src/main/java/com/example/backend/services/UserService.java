@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.http.HttpStatus;
@@ -26,6 +27,7 @@ public class UserService {
     public UserRepository getUserRepository() { return userRepository; }
     public Optional<User> findByEmail(String email) { return userRepository.findByEmail(email); }
     public Optional<User> findById(Long id) { return userRepository.findById(id); }
+    public List<User> findAllByOrderByLastNameAscFirstNameAsc() { return userRepository.findAllByOrderByLastNameAscFirstNameAsc(); }
 
     public Optional<User> login(String email, String rawPassword) { return userRepository.findByEmail(email).stream().filter(u -> passwordEncoder.matches(rawPassword, u.getPassword())).findFirst(); }
 
@@ -38,7 +40,7 @@ public class UserService {
     @Transactional public User updateProfile(Long id, UpdateProfileRequest req) {
         User user = userRepository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         if (!user.getEmail().equalsIgnoreCase(req.email()) && userRepository.existsByEmail(req.email())) throw new ResponseStatusException(HttpStatus.CONFLICT, "Email déjà utilisé");
-        
+
         user.setFirstName(req.firstName());
         user.setLastName(req.lastName());
         user.setEmail(req.email());

@@ -1,0 +1,230 @@
+<section class="page-hero">
+	<svg class="court-lines" viewBox="0 0 1100 260" preserveAspectRatio="xMidYMid slice">
+		<rect x="750" y="10" width="320" height="240" fill="none" stroke="#F6F4EC" stroke-width="2"/>
+		<line x1="750" y1="130" x2="1070" y2="130" stroke="#F6F4EC" stroke-width="2"/>
+	</svg>
+	<div class="wrap">
+		<span class="eyebrow">Administration</span>
+		<h1>Gestion des membres</h1>
+		<p>Cotisation, licence, équipe et rôle de chaque utilisateur — modifiable directement ici.</p>
+	</div>
+</section>
+
+<section id="admin-guard-message" hidden>
+	<div class="wrap">
+		<p class="auth-error" style="display:block;">Accès réservé aux administrateurs. Redirection…</p>
+	</div>
+</section>
+
+<section id="admin-content">
+	<div class="wrap">
+		<div class="filter-group" style="align-items: flex-end;">
+			<div style="flex: 1; max-width: 420px;">
+				<label for="search-input" class="reservations-label" style="margin-top: 0; display: block;">Rechercher</label>
+				<input type="text" id="search-input" placeholder="Nom, e-mail..." class="search-input" style="margin-bottom: 0; max-width: 100%;">
+			</div>
+			<button type="button" class="btn-primary">+ Ajouter un membre</button>
+		</div>
+ 
+		<form class="member-create-form" style="margin-top: -8px; position: relative;" hidden>
+			<button type="button" class="modal-close" aria-label="Fermer" style="position: absolute; top: 16px; right: 20px;">&times;</button>
+			<h3 style="grid-column: 1 / -1; font-size: 16px; margin-bottom: 8px;">Nouveau licencié</h3>
+            <div class="form-group">
+				<label for="newFirstName">Prénom</label>
+				<input type="text" id="newFirstName" name="firstName" required>
+			</div>
+			<div class="form-group">
+				<label for="newLastName">Nom</label>
+				<input type="text" id="newLastName" name="lastName" required>
+			</div>
+			<div class="form-group">
+				<label for="newEmail">E-mail</label>
+				<input type="email" id="newEmail" name="email" required>
+			</div>
+			<div class="form-group">
+				<label for="newPassword">Mot de passe temporaire</label>
+				<input type="text" id="newPassword" name="password" required>
+			</div>
+			<div class="form-group">
+				<label for="newSexe">Sexe</label>
+				<select id="newSexe" name="sexe">
+					<option value=true>Homme</option>
+					<option value=false>Femme</option>
+				</select>
+			</div>
+			<div class="form-group">
+				<label for="newRole">Rôle</label>
+				<select id="newRole" name="role">
+					<option value="VISITER">Visiteur</option>
+					<option value="MEMBRE" selected>Licencié</option>
+					<option value="ADMIN">Administrateur</option>
+				</select>
+			</div>
+
+			<div class="form-group">
+				<select name="roleDesc">
+                    <option value="DEVELOPPEUR" selected>Développeur</option>
+                    <option value="PRESIDENT">Président</option>
+                    <option value="VICE_PRESIDENT">Vice-Président</option>
+                    <option value="TRESORIER">Trésorier</option>
+                    <option value="SECRETAIRE">Secrétaire</option>
+                    <option value="COACH">Coach</option>
+                </select>
+			</div>
+			<div class="form-group">
+				<label for="newLicence">N° de licence FFT</label>
+				<input type="text" id="newLicence" name="licence" placeholder="Facultatif">
+			</div>
+			<div class="form-group">
+				<label for="new-cotisation">Cotisation</label>
+				<div style="display:flex; align-items:center; gap:6px; height:42px;">
+					<input type="checkbox" id="newCotisation" name="cotisation" style="margin:0; width:auto; flex-shrink:0;">
+					<label for="newCotisation" style="display:inline; margin:0; padding:0; font-weight:400; text-transform:none; letter-spacing:normal; color:var(--ink); font-size:14px; white-space:nowrap;">À jour</label>
+				</div>
+			</div>
+			<div class="form-group form-group-submit">
+				<button type="submit" class="btn-primary">Créer le compte</button>
+				<button type="button" class="btn-outline">Annuler</button>
+			</div>
+		</form>
+
+		<div class="members-directory">
+            @for (member of members(); track member.id) {
+                <div class="member-list-item" role="button" (click)="toggleModifyForm(member)">
+                    <div class="member-info">
+                        <strong class="member-name">{{ member.lastName | uppercase }} {{ member.firstName }}</strong>
+                        <span class="member-email">{{ member.email }}</span>
+                    </div>
+                    <div class="member-badges">
+                        <span [class]="`role-badge role-badge-${(NOT_ADMIN.includes(member.role) ? member.role : 'admin').toLowerCase()}`">{{ NOT_ADMIN.includes(member.role) ? member.role : "Admin" }}</span>
+                        <span class="role-badge role-badge-admin" style="background: transparent; border: 1px solid var(--clay); color: var(--clay);">{{ member.role }}</span>
+                        @if (!member.cotisationPayed) {
+                            <span class="role-badge" style="background: #FBEFE6; color: var(--clay);">Cotisation impayée</span>
+                        }
+                        @if (member.team) {
+                            <span class="role-badge role-badge-membre" style="background: transparent; border: 1px solid var(--court-green); color: var(--court-green);">{{ member.team.name }} ({{ member.team.category[0] | uppercase}})</span>
+                        }
+                    </div>
+                    <span class="member-action-link">Modifier &rarr;</span>
+                </div>
+            } @empty {
+                <p style="padding: 24px 20px; color: var(--ink-soft); text-align: center;" hidden>
+                    Aucun membre ne correspond à la recherche.
+                </p>
+            }
+        </div>
+	</div>
+</section>
+
+@if (selectedMember(); as member) {
+    <div class="modal-overlay">
+        <div class="modal">
+            <div class="modal-head">
+                <h3 id="edit-modal-name">Modifier le profil</h3>
+                <button type="button" class="modal-close" (click)="toggleModifyForm()">&times;</button>
+            </div>
+            
+            <form>
+                <input name="userId" hidden>
+                <div class="form-group-cols">
+                    <div class="form-group">
+                        <label for="editFirstName">Prénom</label>
+                        <input type="text" id="editFirstName" name="firstName" [(ngModel)]="member.firstName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editLastName">Nom</label>
+                        <input type="text" id="editLastName" name="lastName" [(ngModel)]="member.lastName" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="editEmail">Email</label>
+                    <input type="text" id="editEmail" name="email" [(ngModel)]="member.email" required>
+                </div>
+
+                <div class="form-group-cols">
+                    <div class="form-group">
+                        <label for="editRole">Rôle</label>
+                        <select id="editRole" class="role-select" name="role" [ngModel]="selectedMainRole()" (ngModelChange)="onMainRoleChange($event)">
+                            <option value="VISITEUR">Visiteur</option>
+                            <option value="MEMBRE">Licencié</option>
+                            <option value="ADMIN">Administrateur</option>
+                        </select>
+                    </div>
+                    @if (showAdminTitleModal()) {
+                        <div class="form-group">
+                            <label for="editPrecision" style="color: transparent;">Titre</label>
+                            <select id="editPrecision" class="role-precision" name="roleDesc" [ngModel]="selectedAdminTitle()" (ngModelChange)="selectedAdminTitle.set($event)">
+                                <option value="DEVELOPPEUR">Développeur</option>
+                                <option value="PRESIDENT">Président</option>
+                                <option value="VICE-PRESIDENT">Vice-Président</option>
+                                <option value="TRESORIER">Trésorier</option>
+                                <option value="SECRETAIRE">Secrétaire</option>
+                                <option value="COACH">Coach</option>
+                            </select>
+                        </div>
+                    }
+                </div>
+
+                <div class="form-group-cols">
+                    <div class="form-group">
+                        <label for="editPhone">Numéro de tél.</label>
+                        <input type="tel" id="editPhone" name="phone" placeholder="06 00 00 00 00" [(ngModel)]="member.phone">
+                    </div>
+                    <div class="form-group">
+                        <label for="editTeam">Équipe</label>
+                        <select id="editTeam" name="team" [(ngModel)]="member.team" [compareWith]="compareTeams">
+                            <option value=null>Aucune</option>
+                            @for (team of teams(); track team.id) { <option [value]="team">{{ team.name }}</option> }
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="editLicence">N° de licence FFT</label>
+                    <input type="text" id="editLicence" name="licence" [(ngModel)]="member.licence">
+                </div>
+
+                <div class="form-group">
+                    <div class="checkbox-field" style="display: flex; align-items: center; gap: 8px;">
+                        <input type="checkbox" id="editCotisation" name="cotisation" [checked]="member.cotisationPayed" style="width: 16px; height: 16px; accent-color: var(--clay);">
+                        <label for="editCotisation" style="margin: 0; font-size: 14px;">Cotisation à jour</label>
+                    </div>
+                </div>
+
+                <div class="modal-actions modal-actions-split" style="margin-top: 24px;">
+                    <div class="modal-actions-main">
+                        <button type="submit" class="btn-primary">Enregistrer</button>
+                    </div>
+                    <button type="button" class="btn-danger-link">Supprimer le compte</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+<div class="modal-overlay modal-overlay-confirm" role="button" hidden>
+    <div class="modal modal-confirm">
+        <div class="modal-head">
+            <h3>Confirmer la suppression</h3>
+            <button type="button" class="modal-close">&times;</button>
+        </div>
+
+        <p class="confirm-text">
+            Êtes-vous sûr de vouloir supprimer définitivement le compte de
+            <strong>Prenom NOM</strong> ?
+        </p>
+        <p class="confirm-warning">
+            Cette action est irréversible et supprimera également ses réservations associées.
+        </p>
+
+        <form>
+            <input type="hidden" name="userId" />
+
+            <div class="confirm-actions">
+                <button type="button" class="btn-outline">Annuler</button>
+                <button type="submit" class="btn-danger-solid">Oui, supprimer définitivement</button>
+            </div>
+        </form>
+    </div>
+</div>

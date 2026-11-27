@@ -26,7 +26,7 @@ public class User {
     @Column(name = "licence") private String licence;
     @Column(name = "phone") private String phone;
     @Column(name = "cotisationPayed") private boolean cotisationPayed = false;
-    @Column(name = "teamId") private Long teamId;
+    @ManyToOne(fetch = FetchType.EAGER) @JoinColumn(name = "teamId") private Team team;
     @Column(name = "memberSince") private Instant memberSince;
     @CreationTimestamp @Column(name = "createdAt", updatable = false) private Instant createdAt;
     @UpdateTimestamp @Column(name = "updatedAt") private Instant updatedAt;
@@ -55,8 +55,8 @@ public class User {
     public Long getSectionId() { return sectionId; }
     public String getLicence() { return licence; }
     public String getPhone() { return phone; }
+    public Team getTeam() { return team; }
     public boolean getCotisationPayed() { return cotisationPayed; }
-    public Long getTeamId() { return teamId; }
     public Instant getMemberSince() { return memberSince; }
 
     /* Setters */
@@ -69,7 +69,7 @@ public class User {
     public void setSectionId(Long sectionId) { this.sectionId = sectionId; }
     public void setLicence(String licence) { this.licence = licence; }
     public void setPhone(String phone) { this.phone = phone; }
+    public void setTeam(Team team) { this.team = team; }
     public void setCotisationPayed(boolean cotisationPayed) { this.cotisationPayed = cotisationPayed; }
-    public void setTeamId(Long teamId) { this.teamId = teamId; }
     public void setMemberSince(Instant memberSince) { this.memberSince = memberSince; }
 }
