@@ -124,8 +124,7 @@
                 <button type="button" class="modal-close" (click)="toggleModifyForm()">&times;</button>
             </div>
             
-            <form>
-                <input name="userId" hidden>
+            <form (ngSubmit)="saveInfos()">
                 <div class="form-group-cols">
                     <div class="form-group">
                         <label for="editFirstName">Prénom</label>
@@ -174,8 +173,8 @@
                     <div class="form-group">
                         <label for="editTeam">Équipe</label>
                         <select id="editTeam" name="team" [(ngModel)]="member.team" [compareWith]="compareTeams">
-                            <option value=null>Aucune</option>
-                            @for (team of teams(); track team.id) { <option [value]="team">{{ team.name }}</option> }
+                            <option [ngValue]="null">Aucune</option>
+                            @for (team of teams(); track team.id) { <option [ngValue]="team">{{ team.name }}</option> }
                         </select>
                     </div>
                 </div>
@@ -187,7 +186,7 @@
 
                 <div class="form-group">
                     <div class="checkbox-field" style="display: flex; align-items: center; gap: 8px;">
-                        <input type="checkbox" id="editCotisation" name="cotisation" [checked]="member.cotisationPayed" style="width: 16px; height: 16px; accent-color: var(--clay);">
+                        <input type="checkbox" id="editCotisation" name="cotisation" [(ngModel)]="member.cotisationPayed" style="width: 16px; height: 16px; accent-color: var(--clay);">
                         <label for="editCotisation" style="margin: 0; font-size: 14px;">Cotisation à jour</label>
                     </div>
                 </div>

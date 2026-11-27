@@ -47,4 +47,18 @@ public class UserService {
         user.setPhone(req.phone());
         return userRepository.save(user);
     }
+    @Transactional public User updateProfileAdmin(UpdateProfileRequest req) {
+        User user = userRepository.findById(req.id()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!user.getEmail().equalsIgnoreCase(req.email()) && userRepository.existsByEmail(req.email())) throw new ResponseStatusException(HttpStatus.CONFLICT, "Email déjà utilisé");
+
+        user.setFirstName(req.firstName());
+        user.setLastName(req.lastName());
+        user.setEmail(req.email());
+        user.setPhone(req.phone());
+        user.setRole(req.role());
+        user.setLicence(req.licence());
+        user.setTeam(req.team());
+        user.setCotisationPayed(req.cotisationPayed());
+        return userRepository.save(user);
+    }
 }

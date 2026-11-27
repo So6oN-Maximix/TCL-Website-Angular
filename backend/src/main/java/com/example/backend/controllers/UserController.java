@@ -33,4 +33,7 @@ public class UserController {
         Long id = Long.parseLong(authentication.getName());
         return ResponseEntity.ok(userService.updateProfile(id, request));
     }
+    @PostMapping("/admin-save") public ResponseEntity<?> adminSave(@Valid @RequestBody UpdateProfileRequest request) {
+        return ResponseEntity.ok(userService.updateProfileAdmin(request));
+    }
 }

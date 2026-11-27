@@ -9,7 +9,8 @@ import { ToastService } from "../../services/toast";
 import { NOT_ADMIN } from "../../app.constants";
 import { SectionRole, User } from "../../cors/models/user.model";
 import { Team } from "../../cors/models/team.model";
-import { formatPhoneUX } from "../../app.utils";
+import { formatPhoneUX, formatPhoneGlobal } from "../../app.utils";
+import { AuthService } from "../../services/auth.service";
 
 @Component({
   selector: "app-members",
@@ -20,11 +21,13 @@ import { formatPhoneUX } from "../../app.utils";
 export class Members {
   private http = inject(HttpClient);
   private toast = inject(ToastService);
+  private auth = inject(AuthService);
 
   readonly NOT_ADMIN = NOT_ADMIN;
   readonly formatPhoneUX = formatPhoneUX;
+  readonly formatPhoneGlobal = formatPhoneGlobal
 
-  members = toSignal(this.http.get<User[]>("http://localhost:8080/users"), { initialValue: [] });
+  members = signal<User[]>([]);
   teams = toSignal(this.http.get<Team[]>("http://localhost:8080/teams"), { initialValue: [] });
   selectedMember = signal<User | null>(null);
   selectedMainRole = signal<"VISITEUR" | "MEMBRE" | "ADMIN">("VISITEUR");
@@ -32,6 +35,13 @@ export class Members {
   showAdminTitleModal = signal(false);
   
   constructor(title: Title) { title.setTitle("Administation Membres - TCL"); }
+  ngOnInit() { this.loadMembers(); }
+
+  loadMembers() {
+    this.http.get<User[]>('http://localhost:8080/users').subscribe({
+      next: (data) => this.members.set(data),
+    });
+  }
 
   toggleModifyForm(member?: User) {
     if (member) {
@@ -52,4 +62,23 @@ export class Members {
   }
 
   compareTeams(t1: Team | null, t2: Team | null): boolean { return t1 && t2 ? t1.id === t2.id : t1 === t2; }
+
+  saveInfos() {
+    if (this.selectedMember()?.phone && !formatPhoneGlobal(this.selectedMember()?.phone ?? "")) {
+      this.toast.send("Numéro de téléphone incorrect", "error");
+      return;
+    }
+    const body = { ...this.selectedMember(), phone: formatPhoneGlobal(this.selectedMember()?.phone ?? ""), role: this.selectedMainRole() === "ADMIN" ? this.selectedAdminTitle() : this.selectedMainRole() };
+    this.http.post<User>("http://localhost:8080/users/admin-save", body).subscribe({
+      next: updated => {
+        this.members.update(list => list.map(m => (m.id === updated.id ? updated : m)));
+        if (this.auth.user()?.id === updated.id) this.auth.user.set(updated);
+        this.toast.send("Informations sauvegardées");
+        this.toggleModifyForm();
+      },
+      error: err => {
+        console.error("Erreur HTTP :", err);
+        this.toast.send("Impossible de sauvegarder les informations", "error")}
+    });
+  }
 }
