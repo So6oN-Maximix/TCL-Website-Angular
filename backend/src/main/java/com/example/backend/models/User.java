@@ -8,7 +8,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.dialect.type.PostgreSQLEnumJdbcType;
 
 import com.example.backend.enums.Role;
-import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.time.Instant;
 
@@ -18,7 +18,7 @@ public class User {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
     @Column(name = "sexe") private boolean sexe = true;
     @Column(name = "email") @NotBlank private String email;
-    @Column(name = "password") @NotBlank @JsonIgnore private String password;
+    @Column(name = "password") @NotBlank @JsonProperty(access = JsonProperty.Access.WRITE_ONLY) private String password;
     @Column(name = "firstName") @NotBlank private String firstName;
     @Column(name = "lastName") @NotBlank private String lastName;
     @Enumerated(EnumType.STRING) @JdbcType(PostgreSQLEnumJdbcType.class) @Column(name = "role") private Role role; 

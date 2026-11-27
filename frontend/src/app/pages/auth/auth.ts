@@ -58,7 +58,7 @@ export class Auth {
 			return;
 		}
 		const { confirmPassword, ...body } = this.signupData;
-		this.http.post("http://localhost:8080/users", body).subscribe({
+		this.http.post("http://localhost:8080/users/add", body).subscribe({
 			next: () => this.setPanel("login"),
 			error: () => this.error.set("Impossible de créer le compte"),
 		});

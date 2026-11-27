@@ -61,4 +61,9 @@ public class UserService {
         user.setCotisationPayed(req.cotisationPayed());
         return userRepository.save(user);
     }
+
+    @Transactional public void deleteAccount(Long id) {
+        if (!userRepository.existsById(id)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        userRepository.deleteById(id);
+    }
 }

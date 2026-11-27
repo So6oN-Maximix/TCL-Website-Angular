@@ -27,13 +27,15 @@ public class UserController {
 
     @GetMapping() public List<User> findAll() { return userService.findAllByOrderByLastNameAscFirstNameAsc(); }
     
-    @PostMapping @ResponseStatus(HttpStatus.CREATED) public User create(@Valid @RequestBody User user) { return userService.signup(user); }
+    @PostMapping("/add") @ResponseStatus(HttpStatus.CREATED) public User create(@Valid @RequestBody User user) { return userService.signup(user); }
 
     @PostMapping("/save") public ResponseEntity<?> save(@Valid @RequestBody UpdateProfileRequest request, Authentication authentication) {
         Long id = Long.parseLong(authentication.getName());
         return ResponseEntity.ok(userService.updateProfile(id, request));
     }
-    @PostMapping("/admin-save") public ResponseEntity<?> adminSave(@Valid @RequestBody UpdateProfileRequest request) {
-        return ResponseEntity.ok(userService.updateProfileAdmin(request));
+    @PostMapping("/admin-save") public ResponseEntity<?> adminSave(@Valid @RequestBody UpdateProfileRequest request) { return ResponseEntity.ok(userService.updateProfileAdmin(request)); }
+    @PostMapping("/delete") public ResponseEntity<Void> deleteAccount(@RequestBody Long id) {
+        userService.deleteAccount(id);
+        return ResponseEntity.noContent().build();
     }
 }
