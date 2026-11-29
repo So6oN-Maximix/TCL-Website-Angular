@@ -3,6 +3,7 @@ package com.example.backend.controllers;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
@@ -32,4 +33,9 @@ public class TeamController {
 
     @PostMapping("add") public Team addTeam(@RequestBody CreateTeamRequest team) { return teamService.createTeam(team); }
     @PatchMapping("/save") public ResponseEntity<?> save(@RequestBody UpdateTeamRequest request) { return ResponseEntity.ok(teamService.updateProfileAdmin(request)); }
+
+    @DeleteMapping("/delete/{id}") public ResponseEntity<Void> deleteAccount(@PathVariable Long id) {
+        teamService.deleteTeam(id);
+        return ResponseEntity.noContent().build();
+    }
 }

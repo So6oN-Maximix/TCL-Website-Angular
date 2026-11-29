@@ -78,4 +78,14 @@ public class TeamService {
 
         return teamRepository.save(team);
     }
+
+    @Transactional public void deleteTeam(Long id) {
+        Team team = teamRepository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Équipe introuvable"));
+
+        if (team.getMembers() != null) {
+            for (User member : team.getMembers()) { member.setTeam(null); }
+            userRepository.saveAll(team.getMembers());
+        }
+        teamRepository.delete(team);
+    }
 }

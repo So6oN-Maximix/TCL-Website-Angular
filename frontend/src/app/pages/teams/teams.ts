@@ -25,6 +25,7 @@ export class Teams {
 	members = signal<User[]>([]);
 	selectedTeam = signal<Team | null>(null);
 
+	showDeleteForm = signal(false);
 	showAddTeamModal = signal(false);
 	addTeamData : AddTeam = { name: "", category: "HOMMES", division: "", matchDay: "Dimanche", captain: null };
 
@@ -60,10 +61,33 @@ export class Teams {
 	loadTeams() { this.http.get<Team[]>("http://localhost:8080/teams").subscribe({ next: data => this.teams.set(data) }); }
 	loadMembers() { this.http.get<User[]>("http://localhost:8080/users").subscribe({ next: data => this.members.set(data) }); }
 	toggleModifyTeam(team?: Team) {
+		console.log(team);
 		if (team) this.selectedTeam.set({ ...team });
 		else this.selectedTeam.set(null);
 	}
 	toggleAddTeam() { this.showAddTeamModal.update(v => !v); }
+	toggleDeleteForm() { this.showDeleteForm.update(v => !v); }
+
+	deleteTeam() {
+		if (!this.selectedTeam()?.id) {
+			this.toast.send("Equipe sélectionnée introuvable", "info");
+			return;
+		}
+		this.http.delete(`http://localhost:8080/teams/delete/${this.selectedTeam()?.id}`).subscribe({
+			next: () => {
+				this.toast.send("Equipe supprimée");
+				this.showDeleteForm.set(false);
+				this.selectedTeam.set(null);
+				this.loadTeams();
+				this.loadMembers();
+			},
+			error: err => {
+				console.error(err);
+				this.toast.send("Erreur lors de la suppression de l'équipe", "error");
+			}
+		});
+	}
+
 	affectAddCaptain(captain: User) {
 		this.addTeamData.captain = captain;
 		this.captainQuery.set("");

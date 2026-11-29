@@ -111,7 +111,7 @@ export class Members {
 			this.toast.send("Vous ne pouvez pas supprimer votre propre compte", "error");
 			return;
 		}
-		this.http.post("http://localhost:8080/users/delete", this.selectedMember()?.id).subscribe({
+		this.http.delete(`http://localhost:8080/users/delete/${this.selectedMember()?.id}`).subscribe({
 			next: () => {
 				this.members.update(list => list.filter(m => m.id !== this.selectedMember()?.id));
 				this.toast.send("Membre supprimé");

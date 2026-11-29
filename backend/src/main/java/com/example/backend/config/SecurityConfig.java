@@ -43,6 +43,7 @@ public class SecurityConfig {
                 .deleteCookies("JSESSIONID")
                 .logoutSuccessHandler((req, res, auth) -> res.setStatus(HttpStatus.OK.value())))
             .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/auth/me").authenticated()
                 .requestMatchers("/auth/**").permitAll()
                 .requestMatchers("/users/save").authenticated()
                 .requestMatchers("/users/**", "/teams/**").hasAnyRole("DEVELOPPEUR", "PRESIDENT", "VICE-PRESIDENT", "TRESORIER", "SECRETAIRE", "COACH")
