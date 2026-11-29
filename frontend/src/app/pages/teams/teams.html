@@ -1,0 +1,256 @@
+<section class="page-hero">
+	<svg class="court-lines" viewBox="0 0 1100 260" preserveAspectRatio="xMidYMid slice">
+		<rect x="750" y="10" width="320" height="240" fill="none" stroke="#F6F4EC" stroke-width="2"/>
+		<line x1="750" y1="130" x2="1070" y2="130" stroke="#F6F4EC" stroke-width="2"/>
+	</svg>
+	<div class="wrap">
+		<span class="eyebrow">Administration</span>
+		<h1>Gestion des équipes</h1>
+		<p>Équipes engagées en championnat, catégorie, capitaine et joueurs — modifiable directement ici.</p>
+	</div>
+</section>
+
+<section>
+	<div class="wrap">
+		<div class="filter-group" style="align-items: flex-end;">
+			<span class="team-member-count">{{ teams().length }} équipe{{ teams().length > 1 ? "s" : "" }} engagée{{ teams().length > 1 ? "s" : "" }}</span>
+			<button type="button" class="btn-primary">+ Ajouter une équipe</button>
+		</div>
+
+		<form class="member-create-form" style="margin-top: -8px; position: relative;" hidden>
+			<button type="button" class="modal-close" aria-label="Fermer" style="position: absolute; top: 16px; right: 20px;">&times;</button>
+			<h3 style="grid-column: 1 / -1; font-size: 16px; margin-bottom: 8px;">Nouvelle équipe</h3>
+			<div class="form-group">
+				<label for="newTeamName">Nom de l'équipe</label>
+				<input type="text" id="newTeamName" name="name" placeholder="Équipe 3" required>
+			</div>
+			<div class="form-group">
+				<label for="newTeamCategory">Catégorie</label>
+				<select id="newTeamCategory" name="category">
+					<option value="HOMMES">Hommes</option>
+					<option value="DAMES">Dames</option>
+					<option value="MIXTE">Mixte</option>
+					<option value="JEUNES">Jeunes</option>
+				</select>
+			</div>
+			<div class="form-group">
+				<label for="newTeamDivision">Division</label>
+				<input type="text" id="newTeamDivision" name="division" placeholder="Départementale 3">
+			</div>
+			<div class="form-group">
+				<label for="newTeamMatchDay">Jour des rencontres</label>
+				<select id="newTeamMatchDay" name="matchDay">
+					<option>Samedi</option>
+					<option>Dimanche</option>
+				</select>
+			</div>
+            <div class="form-group" style="grid-column: 1 / -1;">
+                <label for="newTeamCaptainSearch">Capitaine</label>
+                <input type="hidden" name="captainId" />
+                <div class="selected-captain-card">
+                    <div class="picker-person-info">
+                        <strong>Prénom NOM</strong>
+                        <span>EMAIL LICENCE</span>
+                    </div>
+                    <button type="button" class="chip-remove" aria-label="Retirer le capitaine">&times;</button>
+                </div>
+
+                <div class="member-picker">
+                    <input
+                        type="search"
+                        id="TeamCaptainSearch"
+                        class="picker-search-input"
+                        placeholder="Rechercher un licencié par nom, e-mail ou licence..."
+                    />
+                    <div class="picker-results">
+                            <div class="picker-result-item">
+                                <div class="picker-person-info">
+                                    <strong>Prénom NOM</strong>
+                                    <span>EMAIL · EQUIPE ou "Sans équipe"</span>
+                                </div>
+                                <button type="button" class="btn-picker-action">Affecter</button>
+                            </div>
+                        <div class="picker-result-item">
+                            <span style="font-size: 13px; color: var(--ink-soft);">Aucun licencié trouvé</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+			<div class="form-group form-group-submit">
+				<button type="submit" class="btn-primary">Créer l'équipe</button>
+				<button type="button" class="btn-outline">Annuler</button>
+			</div>
+		</form>
+
+		<div class="members-directory">
+            @for (team of teams(); track team.id) {
+                <div class="member-list-item" role="button" (click)="toggleModifyTeam(team)">
+                    <div class="member-info">
+                        <strong class="member-name">{{ team.name }}</strong>
+                        <span class="member-email">{{ team.category }} · rencontres le {{ team.matchDay }} · capitaine {{ team.captain.lastName | uppercase}} {{ team.captain.firstName }}</span>
+                    </div>
+                    <div class="member-badges">
+                        <span class="role-badge role-badge-admin">{{ team.category }}</span>
+                        <span class="role-badge role-badge-membre" style="background: transparent; border: 1px solid var(--court-green); color: var(--court-green);">
+                            {{ team.members.length }} joueurs
+                        </span>
+                        @if (!team.isEngaged) { <span class="role-badge" style="background: #FBEFE6; color: var(--clay);">Non engagée</span> }
+                    </div>
+                    <span class="member-action-link">Modifier &rarr;</span>
+                </div>
+            }
+		</div>
+	</div>
+</section>
+
+@if (selectedTeam(); as team) {
+    <div class="modal-overlay">
+        <div class="modal">
+            <div class="modal-head">
+                <h3>Modifier l'équipe</h3>
+                <button type="button" class="modal-close" aria-label="Fermer" (click)="toggleModifyTeam()">&times;</button>
+            </div>
+
+            <form (ngSubmit)="saveInfos()">
+                <input type="hidden" name="teamId" />
+                <div class="form-group-cols">
+                    <div class="form-group">
+                        <label for="editTeamName">Nom de l'équipe</label>
+                        <input type="text" id="editTeamName" name="name" [(ngModel)]="team.name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editTeamCategory">Catégorie</label>
+                        <select id="editTeamCategory" name="category" [(ngModel)]="team.category">
+                            <option value="HOMMES">Hommes</option>
+                            <option value="DAMES">Dames</option>
+                            <option value="MIXTE">Mixte</option>
+                            <option value="JEUNES">Jeunes</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group-cols">
+                    <div class="form-group">
+                        <label for="editTeamDivision">Division</label>
+                        <input type="text" id="editTeamDivision" name="division" [(ngModel)]="team.division">
+                    </div>
+                    <div class="form-group">
+                        <label for="editTeamMatchDay">Jour des rencontres</label>
+                        <select id="editTeamMatchDay" name="matchDay" [(ngModel)]="team.matchDay">
+                            <option>Samedi</option>
+                            <option>Dimanche</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="editTeamCaptainSearch">Capitaine</label>
+                    @if (team.captain; as captain) {
+                        <div class="selected-captain-card">
+                            <div class="picker-person-info">
+                                <strong>{{ captain.lastName | uppercase }} {{ captain.firstName }}</strong>
+                                <span>{{ captain.licence || "Pas de licence" }}</span>
+                            </div>
+                        </div>
+                    } @else {
+                        <p style="font-size: 13px; color: var(--clay); margin: 4px 0 8px;">
+                            Un capitaine est obligatoire pour cette équipe.
+                        </p>
+                    }
+
+                    <div class="member-picker">
+                        <input type="search" class="picker-search-input" [value]="captainQuery()" (input)="captainQuery.set($any($event.target).value)" name="editTeamCaptainSearch" placeholder="Rechercher un licencié par nom ou e-mail..." />
+                        @if (captainQuery()) {
+                            <div class="picker-results">
+                                @for (member of captainFiltered(); track member.id) {
+                                    <div class="picker-result-item">
+                                        <div class="picker-person-info">
+                                            <strong>{{ member.firstName }} {{ member.lastName | uppercase }}</strong>
+                                            <span>{{ member.email }} · {{ member.team?.name ?? "Sans équipe" }}</span>
+                                        </div>
+                                        <button type="button" class="btn-picker-action" (click)="affectCaptain(member)">Affecter</button>
+                                    </div>
+                                } @empty {
+                                    <div class="picker-result-item">
+                                        <span style="font-size: 13px; color: var(--ink-soft);">Aucun licencié trouvé</span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="editTeamPlayersSearch">
+                        Effectif de l'équipe ({{ team.members.length }})
+                    </label>
+                    <div class="selected-players-list">
+                        @for (player of selectedTeam()?.members; track player.id) {
+                            <span class="player-chip">
+                                {{ player.lastName | uppercase }} {{ player.firstName }}
+                                <button type="button" class="chip-remove" aria-label="Retirer JOUEUR" (click)="removePlayer(player)">&times;</button>
+                            </span>
+                        }
+                    </div>
+
+                    <div class="member-picker">
+                        <input type="search" class="picker-search-input" [value]="playersQuery()" (input)="playersQuery.set($any($event.target).value)" name="editTeamPlayersSearch" placeholder="Rechercher un licencié à ajouter..." />
+                        @if (playersQuery()) {
+                            <div class="picker-results">
+                                @for (member of playersFiltered(); track member.id) {
+                                    <div class="picker-result-item">
+                                        <div class="picker-person-info">
+                                            <strong>{{ member.lastName | uppercase }} {{ member.firstName }}</strong>
+                                            <span>{{ member.email }} · {{ member.team ? member.team.name : "Pas d'équipe" }}</span>
+                                        </div>
+                                        <button type="button" class="btn-picker-action btn-picker-add" (click)="addPlayer(member)">+ Ajouter</button>
+                                    </div>
+                                } @empty {
+                                    <div class="picker-result-item">
+                                        <span style="font-size: 13px; color: var(--ink-soft);">Aucun licencié trouvé</span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <input type="checkbox" id="editTeamActive" name="isEngaged" [(ngModel)]="team.isEngaged" style="width: 16px; height: 16px; accent-color: var(--clay);">
+                        <label for="editTeamActive" style="margin: 0; font-size: 14px;">Engagée en championnat</label>
+                    </div>
+                </div>
+
+                <div class="modal-actions modal-actions-split" style="margin-top: 24px; justify-content: space-between;">
+                    <div class="modal-actions-main">
+                        <button type="submit" class="btn-primary">Enregistrer</button>
+                    </div>
+                    <button type="button" class="btn-danger-link">Supprimer l'équipe</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+<div class="modal-overlay modal-overlay-confirm" role="button" hidden>
+    <div class="modal modal-confirm">
+        <div class="modal-head">
+            <h3>Confirmer la suppression</h3>
+            <button type="button" class="modal-close" aria-label="Fermer">&times;</button>
+        </div>
+
+        <p class="confirm-text">
+            Êtes-vous sûr de vouloir supprimer définitivement l'équipe
+            <strong>EQUIPE NAME</strong> ?
+        </p>
+        <p class="confirm-warning">Cette action est irréversible : l'équipe sera retirée du championnat et la composition perdue.</p>
+
+        <form>
+            <div class="confirm-actions">
+                <button type="button" class="btn-outline">Annuler</button>
+                <button type="submit" class="btn-danger-solid">Oui, supprimer définitivement</button>
+            </div>
+        </form>
+    </div>
+</div>

@@ -21,7 +21,7 @@
 		<div class="filter-group" style="align-items: flex-end;">
 			<div style="flex: 1; max-width: 420px;">
 				<label for="search-input" class="reservations-label" style="margin-top: 0; display: block;">Rechercher</label>
-				<input type="text" id="search-input" placeholder="Nom, e-mail..." class="search-input" style="margin-bottom: 0; max-width: 100%;">
+				<input type="text" id="search-input" placeholder="Nom, e-mail..." class="search-input" [value]="query()" (input)="query.set($any($event.target).value)" style="margin-bottom: 0; max-width: 100%;">
 			</div>
 			<button type="button" class="btn-primary" (click)="toggleAddForm()">+ Ajouter un membre</button>
 		</div>
@@ -92,7 +92,7 @@
         }
 
 		<div class="members-directory">
-            @for (member of members(); track member.id) {
+            @for (member of filtered(); track member.id) {
                 <div class="member-list-item" role="button" (click)="toggleModifyForm(member)">
                     <div class="member-info">
                         <strong class="member-name">{{ member.lastName | uppercase }} {{ member.firstName }}</strong>

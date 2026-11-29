@@ -1,5 +1,5 @@
 import { HttpClient } from "@angular/common/http";
-import { Component, inject, signal } from "@angular/core";
+import { Component, computed, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Title } from "@angular/platform-browser";
 import { toSignal } from "@angular/core/rxjs-interop";
@@ -36,6 +36,15 @@ export class Members {
 	selectedMainRole = signal<GeneralRole>("VISITEUR");
 	selectedAdminTitle = signal<SectionRole>("PRESIDENT");
 	showAdminTitleModal = signal(false);
+	query = signal("");
+
+	private normalize = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+	filtered = computed(() => {
+		const q = this.normalize(this.query().trim());
+		if (!q) return this.members();
+		return this.members().filter(m => this.normalize(`${m.firstName} ${m.lastName} ${m.email}`).includes(q));
+	});
 	
 	constructor(title: Title) { title.setTitle("Administation Membres - TCL"); }
 	ngOnInit() { this.loadMembers(); }
@@ -81,11 +90,11 @@ export class Members {
 
 	saveInfos() {
 		if (this.selectedMember()?.phone && !formatPhoneGlobal(this.selectedMember()?.phone ?? "")) {
-			this.toast.send("Numéro de téléphone incorrect", "error");
+			this.toast.send("Numéro de téléphone incorrect", "info");
 			return;
 		}
 		const body = { ...this.selectedMember(), phone: formatPhoneGlobal(this.selectedMember()?.phone ?? ""), role: this.selectedMainRole() === "ADMIN" ? this.selectedAdminTitle() : this.selectedMainRole() };
-		this.http.post<User>("http://localhost:8080/users/admin-save", body).subscribe({
+		this.http.patch<User>("http://localhost:8080/users/admin-save", body).subscribe({
 			next: updated => {
 				this.members.update(list => list.map(m => (m.id === updated.id ? updated : m)));
 				if (this.auth.user()?.id === updated.id) this.auth.user.set(updated);

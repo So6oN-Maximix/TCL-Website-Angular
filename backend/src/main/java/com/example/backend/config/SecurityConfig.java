@@ -4,7 +4,6 @@ import java.util.List;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -44,8 +43,9 @@ public class SecurityConfig {
                 .deleteCookies("JSESSIONID")
                 .logoutSuccessHandler((req, res, auth) -> res.setStatus(HttpStatus.OK.value())))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/auth/login").permitAll()
-                .requestMatchers(HttpMethod.POST, "/users").permitAll()
+                .requestMatchers("/auth/**").permitAll()
+                .requestMatchers("/users/save").authenticated()
+                .requestMatchers("/users/**", "/teams/**").hasAnyRole("DEVELOPPEUR", "PRESIDENT", "VICE-PRESIDENT", "TRESORIER", "SECRETAIRE", "COACH")
                 .anyRequest().authenticated()
             );
         return http.build();

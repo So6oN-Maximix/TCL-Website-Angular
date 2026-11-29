@@ -1,9 +1,12 @@
+import { User } from "./user.model";
+
 export interface Team {
     id: number;
     name: string;
     category: string;
     division: string;
-    captainId: number;
+    captain: User;
     matchDay: string,
-    isEngaged: boolean
+    isEngaged: boolean,
+    members: User[]
 }

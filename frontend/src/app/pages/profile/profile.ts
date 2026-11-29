@@ -53,7 +53,7 @@ export class Profile {
       return;
     }
     const body = { ...this.profileData, phone: formatPhoneGlobal(this.profileData.phone) };
-    this.http.post("http://localhost:8080/users/save", body).subscribe({
+    this.http.patch("http://localhost:8080/users/save", body).subscribe({
 			next: updated => {
         this.auth.user.set(updated);
         this.toast.send("Informations sauvegardées");
