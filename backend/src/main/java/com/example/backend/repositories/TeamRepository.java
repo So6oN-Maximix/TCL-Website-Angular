@@ -10,4 +10,5 @@ import com.example.backend.models.Team;
 public interface TeamRepository extends JpaRepository<Team, Long> {
     Optional<Team> findById(Long id);
     List<Team> findAllByOrderByNameAsc();
+    Boolean existsByName(String name);
 }

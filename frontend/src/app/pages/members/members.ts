@@ -54,7 +54,6 @@ export class Members {
 	toggleDeleteForm() { this.showDeleteForm.update(v => !v); }
 
 	addMember() {
-		console.log(this.addMemberData);
 		this.http.post("http://localhost:8080/users/add", this.addMemberData).subscribe({
 			next: () => {
 				this.toggleAddForm();

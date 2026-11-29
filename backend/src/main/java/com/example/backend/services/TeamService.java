@@ -14,6 +14,7 @@ import com.example.backend.repositories.UserRepository;
 
 import jakarta.transaction.Transactional;
 
+import com.example.backend.dto.CreateTeamRequest;
 import com.example.backend.dto.UpdateTeamRequest;
 import com.example.backend.models.Team;
 import com.example.backend.models.User;
@@ -31,6 +32,20 @@ public class TeamService {
     public Optional<Team> findById(Long id) { return teamRepository.findById(id); }
     public List<Team> findAllByOrderByNameAsc() { return teamRepository.findAllByOrderByNameAsc(); }
     public List<User> getTeamMembers(Long id) { return teamRepository.findById(id).map(Team::getMembers).orElse(Collections.emptyList()); }
+
+    @Transactional public Team createTeam(CreateTeamRequest team) {
+        if (teamRepository.existsByName(team.name())) throw new ResponseStatusException(HttpStatus.CONFLICT, "Nom déjà utilisé");
+
+        User captain = userRepository.findById(team.captainId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Capitaine introuvable"));
+        Team createdTeam = new Team(team.name(), team.category(), team.division(), team.matchDay());
+        createdTeam.setCaptain(captain);
+
+        Team savedTeam = teamRepository.save(createdTeam);
+        captain.setTeam(savedTeam);userRepository.save(captain);
+        savedTeam.setMembers(List.of(captain));
+
+        return savedTeam;
+    }
 
     @Transactional public Team updateProfileAdmin(UpdateTeamRequest req) {
         Team team = teamRepository.findById(req.id()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));

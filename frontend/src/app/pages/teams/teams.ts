@@ -7,6 +7,8 @@ import { FormsModule } from "@angular/forms";
 import { User } from "../../cors/models/user.model";
 import { UpperCasePipe } from "@angular/common";
 
+type AddTeam = { name: string, category: string, division: string, matchDay: string, captain: User | null };
+
 @Component({
 	selector: "app-teams",
 	imports: [FormsModule, UpperCasePipe],
@@ -23,11 +25,19 @@ export class Teams {
 	members = signal<User[]>([]);
 	selectedTeam = signal<Team | null>(null);
 
+	showAddTeamModal = signal(false);
+	addTeamData : AddTeam = { name: "", category: "HOMMES", division: "", matchDay: "Dimanche", captain: null };
+
 	captainQuery = signal("");
 	captainFiltered = computed(() => {
 		const q = this.normalize(this.captainQuery().trim());
 		if (!q) return this.members();
-		return this.members().filter(m => m.id !== this.selectedTeam()?.captain.id).filter(m => this.normalize(`${m.firstName} ${m.lastName} ${m.email}`).includes(q));
+		return this.members()
+			.filter(m => !m.team)
+			.filter(m => m.id !== this.selectedTeam()?.captain.id)
+			.filter(m => this.normalize(`${m.firstName} ${m.lastName} ${m.email}`)
+			.includes(q)
+		);
 	});
 	playersQuery = signal("");
 	playersFiltered = computed(() => {
@@ -38,6 +48,7 @@ export class Teams {
 				const currentMembers = this.selectedTeam()?.members ?? [];
 				return !currentMembers.some(tm => tm.id === m.id);
 			})
+			.filter(m => !m.team)
 			.filter(m => this.normalize(`${m.firstName} ${m.lastName} ${m.email}`)
 			.includes(q)
 		);
@@ -51,6 +62,32 @@ export class Teams {
 	toggleModifyTeam(team?: Team) {
 		if (team) this.selectedTeam.set({ ...team });
 		else this.selectedTeam.set(null);
+	}
+	toggleAddTeam() { this.showAddTeamModal.update(v => !v); }
+	affectAddCaptain(captain: User) {
+		this.addTeamData.captain = captain;
+		this.captainQuery.set("");
+	}
+	addTeam() {
+		if (!this.addTeamData.name || !this.addTeamData.category || !this.addTeamData.division || !this.addTeamData.matchDay || !this.addTeamData.captain) {
+			this.toast.send("Champs manquants", "info");
+			return;
+		}
+		const payload = { name: this.addTeamData.name, category: this.addTeamData.category, division: this.addTeamData.division, matchDay: this.addTeamData.matchDay, captainId: this.addTeamData.captain.id };
+		console.log(payload);
+		this.http.post("http://localhost:8080/teams/add", payload).subscribe({
+			next: () => {
+				this.toast.send("Equipe créér");
+				this.loadTeams();
+				this.loadMembers();
+				this.showAddTeamModal.set(false);
+				this.addTeamData = { name: "", category: "HOMMES", division: "", matchDay: "Dimanche", captain: null };
+			},
+			error: error => {
+				console.error(error);
+				this.toast.send("Erreur lors de la création de l'équipe", "error");
+			}
+		});
 	}
 
 	affectCaptain(member: User) {
