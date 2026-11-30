@@ -19,8 +19,6 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.PostMapping;
 
-
-
 @RestController @RequestMapping("/teams")
 public class TeamController {
     private final TeamService teamService;

@@ -20,54 +20,134 @@
 	<div class="wrap booking">
 		<div class="booking-panel">
 			<h3>Court</h3>
-			<div class="court-option selected">
-				<div>
-					<div class="name">Salle de la Forge</div>
-					<div class="type">Intérieur</div>
+			@for (court of courts(); track court.id) {
+				<div class="court-option" [class.selected]="selectedCourt()?.id === court.id" (click)="selectedCourt.set(court)">
+					<div>
+						<div class="name">{{ court.name }}</div>
+						<div class="type">{{ court.type | titlecase }}</div>
+					</div>
+					<div class="court-actions">
+						<button type="button" class="icon-btn" aria-label="Modifier la salle" (click)="editCourt(court)">
+							<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+						</button>
+						<button type="button" class="icon-btn icon-btn-danger" aria-label="Supprimer la salle" (click)="toggleDeleteModal()">
+							<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+						</button>
+					</div>
 				</div>
-			</div>
+			} @empty {
+				<p class="court-empty-hint">Aucune salle pour l'instant.</p>
+			}
+
+			<button type="button" class="court-add" (click)="toggleAddForm()">
+				<span class="court-add-icon" aria-hidden="true">+</span>
+				<span>Ajouter une salle</span>
+			</button>
 		</div>
 
-		<div>
-			<h3 style="margin-bottom: 16px;">Date</h3>
-			<div class="week-nav">
-				<button type="button" class="week-nav-btn" aria-label="Semaine précédente" (click)="switchWeek(-1)" [disabled]="isCurrentRealWeek()">&larr;</button>
-				<span class="week-nav-label">{{ weekLabel() }}</span>
-				<button type="button" class="week-nav-btn" aria-label="Semaine suivante" (click)="switchWeek(1)">&rarr;</button>
-			</div>
-			<div class="date-picker">
-                @for (day of currentWeek(); track day.getTime()) {
-                    <button type="button" class="date-pill" [class.selected]="isSelectedDay(day)" (click)="selectedDay.set(day)">
-                        <span class="d">{{ day | date: "EEE d" | titlecase }}</span>
-                        <span class="m">{{ day | date: "MMM" | titlecase}}</span>
-                    </button>
-                }
-			</div>
+		@if (courts().length > 0) {
+			<div>
+				<h3 style="margin-bottom: 16px;">Date</h3>
+				<div class="week-nav">
+					<button type="button" class="week-nav-btn" aria-label="Semaine précédente" (click)="switchWeek(-1)" [disabled]="isCurrentRealWeek()">&larr;</button>
+					<span class="week-nav-label">{{ weekLabel() }}</span>
+					<button type="button" class="week-nav-btn" aria-label="Semaine suivante" (click)="switchWeek(1)">&rarr;</button>
+				</div>
+				<div class="date-picker">
+					@for (day of currentWeek(); track day.getTime()) {
+						<button type="button" class="date-pill" [class.selected]="isSelectedDay(day)" (click)="selectedDay.set(day)">
+							<span class="d">{{ day | date: "EEE d" | titlecase }}</span>
+							<span class="m">{{ day | date: "MMM" | titlecase}}</span>
+						</button>
+					}
+				</div>
 
-			<h3 style="margin: 28px 0 4px;" id="grid-title">Créneaux — Salle de la Forge, dimanche 29 novembre</h3>
+				<h3 style="margin: 28px 0 4px;" id="grid-title">Créneaux — {{ selectedCourt()?.name }}, {{ selectedDay() | date: "EEEE d MMMM"}}</h3>
 
-			<div class="slot-legend">
-				<span class="legend-item"><span class="legend-swatch swatch-free"></span>Libre — cliquer pour bloquer</span>
-				<span class="legend-item"><span class="legend-swatch swatch-taken"></span>Réservé par un membre</span>
-				<span class="legend-item"><span class="legend-swatch swatch-unavailable"></span>Bloqué — cliquer pour débloquer</span>
+				<div class="slot-legend">
+					<span class="legend-item"><span class="legend-swatch swatch-free"></span>Libre — cliquer pour bloquer</span>
+					<span class="legend-item"><span class="legend-swatch swatch-taken"></span>Réservé par un membre</span>
+					<span class="legend-item"><span class="legend-swatch swatch-unavailable"></span>Bloqué — cliquer pour débloquer</span>
+				</div>
+
+				<div class="slot-grid">
+					@for (hour of range(START_HOURS, END_HOURS); track hour) {
+						@if (hour !== 13) {
+							<button type="button" class="slot slot-blockable">
+								{{ hour }}h - {{ hour + 1 }}h
+							</button>
+						}
+					}
+					<button type="button" class="slot slot-unavailable">
+						9h - 10h
+						<em class="slot-reason">Entretien</em>
+					</button>
+				</div>
 			</div>
+		} @else {
+			<div class="empty-state">
+				<div class="empty-state-icon" aria-hidden="true">
+					<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 12h18"/><path d="M12 4v16"/></svg>
+				</div>
+				<h3>Aucune salle disponible</h3>
+				<p>Ajoutez une salle pour pouvoir bloquer des créneaux et gérer vos disponibilités.</p>
+				<button type="button" class="btn-primary" (click)="toggleAddForm()">+ Ajouter une salle</button>
+			</div>
+		}
+	</div>
+</section>
 
-			<div class="slot-grid">
-                @for (hour of range(START_HOURS, END_HOURS); track hour) {
-                    @if (hour !== 13) {
-                        <button type="button" class="slot slot-blockable">
-                            {{ hour }}h - {{ hour + 1 }}h
-                        </button>
-                    }
-                }
-                <button type="button" class="slot slot-unavailable">
-                    9h - 10h
-                    <em class="slot-reason">Entretien</em>
-                </button>
+@if (showAddCourtModal()) {
+	<div class="modal-overlay">
+		<div class="modal" role="dialog" aria-modal="true" aria-labelledby="court-modal-title">
+			<div class="modal-head">
+				<h3 id="court-modal-title">Ajouter une salle</h3>
+				<button type="button" class="modal-close" id="court-modal-close" aria-label="Fermer" (click)="toggleAddForm()">&times;</button>
+			</div>
+			<form autocomplete="off" (ngSubmit)="addCourt()">
+				<div class="form-group">
+					<label for="court-name">Nom</label>
+					<input type="text" id="court-name" name="name" [(ngModel)]="courtData.name" maxlength="40" placeholder="Ex: Salle des Remparts" required>
+				</div>
+
+				<div class="form-group">
+					<label for="court-type">Type</label>
+					<select id="court-type" name="type" [(ngModel)]="courtData.type" required>
+						@for (type of COURT_TYPE; track type) {
+							<option [value]="type">{{ type | titlecase}}</option>
+						}
+					</select>
+				</div>
+
+				<div class="modal-actions">
+					<button type="submit" class="btn-primary">{{isEditing() ? "Sauvegarder" : "Ajouter la salle"}}</button>
+					<button type="button" class="btn-outline btn-small" (click)="toggleAddForm()">Annuler</button>
+				</div>
+			</form>
+		</div>
+	</div>
+}
+
+@if (showDeleteModal()) {
+	<div class="modal-overlay">
+		<div class="modal" role="dialog" aria-modal="true" aria-labelledby="court-delete-title">
+			<div class="modal-head">
+				<h3 id="court-delete-title">Supprimer la salle</h3>
+				<button type="button" class="modal-close" aria-label="Fermer" (click)="toggleDeleteModal()">&times;</button>
+			</div>
+			<div class="form-group">
+				<p class="modal-note">
+					Voulez-vous vraiment supprimer <strong>{{ selectedCourt()?.name }}</strong> ?
+					Ses indisponibilités et réservations associées pourraient aussi être supprimées.
+				</p>
+			</div>
+			<div class="modal-actions">
+				<button type="button" class="btn-primary" (click)="deleteCourt()">Confirmer la suppression</button>
+				<button type="button" class="btn-outline" (click)="toggleDeleteModal()">Annuler</button>
 			</div>
 		</div>
 	</div>
-</section>
+}
 
 <div class="modal-overlay" hidden>
 	<div class="modal" role="dialog" aria-modal="true" aria-labelledby="block-modal-title">
@@ -83,7 +163,7 @@
 				<label for="block-raison">Raison du blocage</label>
 				<input type="text" name="raison" id="block-raison" placeholder="Ex: Entretien, cours collectif, tournoi…" required>
 			</div>
-			<div class="form-group form-group-submit">
+			<div class="modal-actions">
 				<button type="submit" class="btn-primary">Bloquer ce créneau</button>
 				<button type="button" class="btn-outline btn-small">Annuler</button>
 			</div>

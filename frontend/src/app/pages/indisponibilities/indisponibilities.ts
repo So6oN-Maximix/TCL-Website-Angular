@@ -1,23 +1,49 @@
-import { Component, computed, signal } from "@angular/core";
+import { Component, computed, inject, signal } from "@angular/core";
 import { START_HOURS, END_HOURS } from "../../app.constants";
 import { Title } from "@angular/platform-browser";
 import { DatePipe, TitleCasePipe } from "@angular/common";
+import { Court, COURT_TYPE, CourtType } from "../../cors/models/court.model";
+import { FormsModule } from "@angular/forms";
+import { HttpClient } from "@angular/common/http";
+import { ToastService } from "../../services/toast";
 
 @Component({
 	selector: "app-indisponibilities",
-	imports: [DatePipe, TitleCasePipe],
+	imports: [FormsModule, DatePipe, TitleCasePipe],
 	templateUrl: "./indisponibilities.html",
 	styleUrl: "./indisponibilities.css",
 })
 
 export class Indisponibilities {
+	private http = inject(HttpClient);
+	private toast = inject(ToastService);
+
 	readonly START_HOURS = START_HOURS;
 	readonly END_HOURS = END_HOURS;
+	readonly COURT_TYPE = COURT_TYPE;
 
 	selectedDay = signal<Date>(new Date());
 	currentWeek = signal<Date[]>(this.getWeekDays(new Date()));
+
+	courts = signal<Court[]>([]);
+	isEditing = signal(false);
+	showDeleteModal = signal(false);
+	
+	showAddCourtModal = signal(false);
+	courtData: Court = { id: 0, name: "", type: "INTERIEUR" };
+	selectedCourt = signal<Court | null>(null);
 	
 	constructor(title: Title) { title.setTitle("Indisponibilités - TCL"); }
+	ngOnInit() { this.loadCourts(); }
+
+	loadCourts() {
+		this.http.get<Court[]>("http://localhost:8080/courts").subscribe({
+			next: data => {
+				this.courts.set(data);
+				this.selectedCourt.set(this.courts()[0]);
+			}
+		});
+	}
 
 	range(start: number, end: number): number[] { return Array.from({ length: end - start + 1 }, (_, i) => start + i); }
 	getWeekDays(referenceDate: Date): Date[] {
@@ -72,7 +98,76 @@ export class Indisponibilities {
 	}
 
 	switchWeek(change: number) {
-		this.selectedDay().setDate(this.selectedDay().getDate() + 7 * change);
-		this.currentWeek.set(this.getWeekDays(this.selectedDay()));
+		const nextDate = new Date(this.selectedDay());
+		nextDate.setDate(nextDate.getDate() + 7 * change);
+		this.selectedDay.set(nextDate);
+		this.currentWeek.set(this.getWeekDays(nextDate));
+	}
+
+	toggleAddForm() {
+		this.isEditing.set(false);
+		this.courtData = { id: 0, name: "", type: "INTERIEUR" };
+		this.showAddCourtModal.update(v => !v);
+	}
+	addCourt() {
+		const addCourt = this.courtData;
+		if (!addCourt.name || !addCourt.type) {
+			this.toast.send("Champs manquants", "info");
+			return;
+		}
+		if (this.isEditing()) {
+			this.http.patch("http://localhost:8080/courts/save", addCourt).subscribe({
+				next: () => {
+					this.isEditing.set(false);
+					this.courtData = { id: 0, name: "", type: "INTERIEUR" };
+					this.toast.send("Court sauvegardé");
+					this.showAddCourtModal.set(false);
+					this.loadCourts();
+				},
+				error: err => {
+					console.error(err);
+					this.toast.send("Erreur lors de la sauvegarde du court", "error");
+				}
+			});
+			return;
+		}
+
+		const payload = { name: this.courtData.name, type: this.courtData.type }
+		this.http.post("http://localhost:8080/courts/add", payload).subscribe({
+			next: () => {
+				this.toast.send("Court ajouté");
+				this.courtData = { id: 0, name: "", type: "INTERIEUR" };
+				this.showAddCourtModal.set(false);
+				this.loadCourts();
+			},
+			error: err => {
+				console.error(err);
+				this.toast.send("Erreur lors de la création du court", "error")
+			}
+		});
+	}
+
+	editCourt(court: Court) {
+		this.isEditing.set(true);
+		this.courtData = { ...court };
+		this.showAddCourtModal.set(true);
+	}
+
+	toggleDeleteModal() { this.showDeleteModal.update(v => !v); }
+	deleteCourt() {
+		const selectedCourt = this.selectedCourt();
+		if (!selectedCourt?.id || selectedCourt?.id === 0) {
+			this.toast.send("Identifiant du court introuvable", "error");
+			return;
+		}
+		this.http.delete(`http://localhost:8080/courts/delete/${selectedCourt.id}`).subscribe({
+			next: () => {
+				this.selectedCourt.set(this.courts()[0] ?? null);
+				this.showDeleteModal.set(false);
+				this.courtData = { id: 0, name: "", type: "INTERIEUR" };
+				this.toast.send("Court supprimé");
+				this.loadCourts();
+			}
+		});
 	}
 }
