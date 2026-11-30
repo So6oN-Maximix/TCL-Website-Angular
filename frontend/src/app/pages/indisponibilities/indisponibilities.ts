@@ -33,6 +33,9 @@ export class Indisponibilities {
 	courts = signal<Court[]>([]);
 	isEditing = signal(false);
 	showDeleteModal = signal(false);
+	showBlockModal = signal(false);
+	showUnblockModal = signal(false);
+	selectedIndispo = signal<Indisponibility | null>(null);
 	
 	showAddCourtModal = signal(false);
 	courtData: Court = { id: 0, name: "", type: "INTERIEUR" };
@@ -55,7 +58,10 @@ export class Indisponibilities {
 	loadIndisponibilities() {
 		this.http.get<Indisponibility[]>("http://localhost:8080/indisponibilities").subscribe({
 			next: data => {
-				this.indisponibilities.set(data.filter(indispo => indispo.court.id === this.selectedCourt()?.id));
+				this.indisponibilities.set(
+					data.filter(indispo => indispo.court.id === this.selectedCourt()?.id)
+						.filter(indispo => new Date(indispo.startDate) > new Date())
+				);
 			}
 		});
 	}
@@ -209,6 +215,7 @@ export class Indisponibilities {
 			next: () => {
 				this.blockHourReason = "";
 				this.selectedHour.set(0);
+				this.showBlockModal.set(false);
 				this.toast.send("Indisponibilité ajoutée");
 				this.loadIndisponibilities();
 			},
@@ -239,9 +246,39 @@ export class Indisponibilities {
 		this.loadIndisponibilities();
 	}
 
-	addOneHour(date: Date) {
+	addOneHour(date: Date | undefined) {
+		if (!date) return
 		const d = new Date(date);
 		d.setHours(d.getHours() + 1);
 		return d;
+	}
+
+	openMenu(hour: number, indispo: Indisponibility | undefined, isBlock: boolean) {
+		if (isBlock) {
+			if (!indispo) return;
+			this.showUnblockModal.set(true);
+			this.selectedIndispo.set(indispo);
+		}
+		else this.showBlockModal.set(true);
+		this.selectedHour.set(hour);
+	}
+
+	unblock(id: number | undefined) {
+		if (!id) {
+			this.toast.send("Identifiant de l'indisponibilité introuvable", "error");
+			return;
+		}
+		this.http.delete(`http://localhost:8080/indisponibilities/delete/${id}`).subscribe({
+			next: () => {
+				this.selectedIndispo.set(null);
+				this.showUnblockModal.set(false);
+				this.toast.send("Indisponibilités supprimée");
+				this.loadIndisponibilities();
+			},
+			error: err => {
+				console.error(err);
+				this.toast.send("Erreur lors de la suppression de l'indisponibilité", "error");
+			}
+		});
 	}
 }

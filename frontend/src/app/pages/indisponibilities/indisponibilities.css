@@ -46,7 +46,6 @@ button.slot.slot-unavailable {
     justify-content: center;
     gap: 2px;
     padding: 8px 4px;
-    cursor: not-allowed;
 }
 
 button.court-add {

@@ -16,6 +16,8 @@ import com.example.backend.repositories.CourtRepository;
 import com.example.backend.repositories.IndisponibilityRepository;
 import com.example.backend.repositories.UserRepository;
 
+import jakarta.transaction.Transactional;
+
 @Service
 public class IndisponibilityService {
     private final IndisponibilityRepository indisponibilityRepository;
@@ -42,5 +44,10 @@ public class IndisponibilityService {
 
         Indisponibility indisponibility = new Indisponibility(court, request.startDate(), request.reason(), user);
         return indisponibilityRepository.save(indisponibility);
+    }
+
+    @Transactional public void deleteIndispo(Long id) {
+        if (!indisponibilityRepository.existsById(id)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        indisponibilityRepository.deleteById(id);
     }
 }

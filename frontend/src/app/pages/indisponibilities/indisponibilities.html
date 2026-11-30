@@ -74,7 +74,7 @@
 					@for (hour of range(START_HOURS, END_HOURS); track hour) {
 						@if (hour !== 13) {
 							@let indispo = getIndisponibility(selectedDay(), hour);
-							<button type="button" class="slot" [class.slot-unavailable]="!!indispo" (click)="selectedHour.set(hour)">
+							<button type="button" class="slot" [class.slot-unavailable]="!!indispo" (click)="openMenu(hour, indispo, !!indispo)">
 								{{ hour }}h - {{ hour + 1 }}h
 								@if (!!indispo) { <em class="slot-reason">{{ indispo.reason }}</em> }
 							</button>
@@ -147,12 +147,12 @@
 	</div>
 }
 
-@if (selectedHour() !== 0) {
+@if (showBlockModal()) {
 	<div class="modal-overlay">
 		<div class="modal" role="dialog" aria-modal="true" aria-labelledby="block-modal-title">
 			<div class="modal-head">
 				<h3 id="block-modal-title">Bloquer un créneau</h3>
-				<button type="button" class="modal-close" aria-label="Fermer" (click)="selectedHour.set(0)">&times;</button>
+				<button type="button" class="modal-close" aria-label="Fermer" (click)="showBlockModal.set(false)">&times;</button>
 			</div>
 			<form (ngSubmit)="block()">
 				<p class="modal-slot-label">
@@ -164,42 +164,44 @@
 				</div>
 				<div class="modal-actions">
 					<button type="submit" class="btn-primary">Bloquer ce créneau</button>
-					<button type="button" class="btn-outline btn-small" (click)="selectedHour.set(0)">Annuler</button>
+					<button type="button" class="btn-outline btn-small" (click)="showBlockModal.set(false)">Annuler</button>
 				</div>
 			</form>
 		</div>
 	</div>
 }
 
-<div class="modal-overlay" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="unblock-modal-title">
-        <div class="modal-head">
-            <h3 id="unblock-modal-title">Débloquer un créneau</h3>
-            <button type="button" class="modal-close" aria-label="Fermer">&times;</button>
-        </div>
-        <form>
-            <div style="background-color: rgba(0, 0, 0, 0.03); border-left: 4px solid var(--clay); padding: 16px; margin-bottom: 20px; border-radius: 4px;">
-                <ul style="list-style: none; padding: 0; margin: 0; line-height: 1.8; color: #333;">
-                    <li><strong>Court :</strong> <span id="unblock-info-court">Salle de la Forge</span></li>
-                    <li><strong>Date :</strong> <span id="unblock-info-date">Dimanche 29 novembre</span></li>
-                    <li><strong>Créneau :</strong> <span id="unblock-info-heure">10h - 11h</span></li>
-                    <li><strong>Raison :</strong> <span id="unblock-info-raison">Entretien</span></li>
-                </ul>
-            </div>
+@if (showUnblockModal()) {
+	<div class="modal-overlay">
+		<div class="modal" role="dialog" aria-modal="true" aria-labelledby="unblock-modal-title">
+			<div class="modal-head">
+				<h3 id="unblock-modal-title">Débloquer un créneau</h3>
+				<button type="button" class="modal-close" aria-label="Fermer" (click)="showUnblockModal.set(false)">&times;</button>
+			</div>
+			<form (ngSubmit)="unblock(selectedIndispo()?.id)">
+				<div style="background-color: rgba(0, 0, 0, 0.03); border-left: 4px solid var(--clay); padding: 16px; margin-bottom: 20px; border-radius: 4px;">
+					<ul style="list-style: none; padding: 0; margin: 0; line-height: 1.8; color: #333;">
+						<li><strong>Court : </strong> <span id="unblock-info-court">{{ selectedCourt()?.name }}</span></li>
+						<li><strong>Date : </strong> <span id="unblock-info-date">{{ selectedIndispo()?.startDate | date: "EEEE d MMMM" | titlecase }}</span></li>
+						<li><strong>Créneau : </strong> <span id="unblock-info-heure">{{ selectedIndispo()?.startDate | date: "HH" }}h - {{ addOneHour(selectedIndispo()?.startDate) | date: "HH" }}h</span></li>
+						<li><strong>Raison : </strong> <span id="unblock-info-raison">{{ selectedIndispo()?.reason }}</span></li>
+					</ul>
+				</div>
 
-            <div class="form-group">
-                <p style="margin: 0; color: #555; font-size: 0.95em;">
-                    Êtes-vous sûr de vouloir débloquer cette plage horaire ? Elle redeviendra immédiatement disponible pour les membres.
-                </p>
-            </div>
-            
-            <div class="form-group form-group-submit" style="margin-top: 24px;">
-                <button type="submit" class="btn-primary">Confirmer le déblocage</button>
-                <button type="button" class="btn-outline btn-small">Annuler</button>
-            </div>
-        </form>
-    </div>
-</div>
+				<div class="form-group">
+					<p style="margin: 0; color: #555; font-size: 0.95em;">
+						Êtes-vous sûr de vouloir débloquer cette plage horaire ? Elle redeviendra immédiatement disponible pour les membres.
+					</p>
+				</div>
+				
+				<div class="modal-actions" style="margin-top: 24px;">
+					<button type="submit" class="btn-primary">Confirmer le déblocage</button>
+					<button type="button" class="btn-outline btn-small" (click)="showUnblockModal.set(false)">Annuler</button>
+				</div>
+			</form>
+		</div>
+	</div>
+}
 
 <!-- Modale d'ajout d'une indisponibilité récurrente -->
 <div class="modal-overlay" id="recurring-modal-overlay" hidden>
@@ -334,7 +336,7 @@
 						<span class="block-hours">{{ indispo.startDate | date: "HH" }}h - {{ addOneHour(indispo.startDate) | date: "HH" }}h</span>
 						<span class="block-reason">{{ indispo.reason }}</span>
 						<span class="admin-actions">
-							<button type="button" class="btn-outline btn-small delete-btn">Débloquer</button>
+							<button type="button" class="btn-outline btn-small delete-btn" (click)="openMenu(0, indispo, true)">Débloquer</button>
 						</span>
 					</div>
 				}
