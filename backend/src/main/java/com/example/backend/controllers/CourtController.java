@@ -17,7 +17,6 @@ import com.example.backend.models.Court;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
-
 @RestController  @RequestMapping("/courts")
 public class CourtController {
     private final CourtService courtService;

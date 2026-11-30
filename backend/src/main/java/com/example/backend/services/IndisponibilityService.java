@@ -1,0 +1,46 @@
+package com.example.backend.services;
+
+import java.time.Instant;
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.example.backend.dto.CreateIndisponibilityRequest;
+import com.example.backend.enums.Role;
+import com.example.backend.models.Court;
+import com.example.backend.models.User;
+import com.example.backend.models.Indisponibility;
+import com.example.backend.repositories.CourtRepository;
+import com.example.backend.repositories.IndisponibilityRepository;
+import com.example.backend.repositories.UserRepository;
+
+@Service
+public class IndisponibilityService {
+    private final IndisponibilityRepository indisponibilityRepository;
+    private final CourtRepository courtRepository;
+    private final UserRepository userRepository;
+
+    public IndisponibilityService(IndisponibilityRepository indisponibilityRepository, CourtRepository courtRepository, UserRepository userRepository) {
+        this.indisponibilityRepository = indisponibilityRepository;
+        this.courtRepository = courtRepository;
+        this.userRepository = userRepository;
+    }
+
+    public List<Indisponibility> findAllByOrderByStartDateAsc() { return indisponibilityRepository.findAllByOrderByStartDateAsc(); }
+
+    public Indisponibility addIndispo(CreateIndisponibilityRequest request) {
+        if (request.reason().isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Raison obligatoire");
+        if (request.courtId() == null | request.courtId() == 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Court manquant");
+        if (request.userId() == null | request.userId() == 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Utilisateur manquant");
+        if (request.startDate().isBefore(Instant.now())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Date de blocage invalide");
+
+        Court court = courtRepository.findById(request.courtId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Court introuvable"));
+        User user = userRepository.findById(request.userId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
+        if (user.getRole() == Role.MEMBRE || user.getRole() == Role.VISITEUR) throw new ResponseStatusException(HttpStatus.NOT_ACCEPTABLE, "L'utilisateur n'est pas un administrateur");
+
+        Indisponibility indisponibility = new Indisponibility(court, request.startDate(), request.reason(), user);
+        return indisponibilityRepository.save(indisponibility);
+    }
+}

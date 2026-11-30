@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.RestController;
 import com.example.backend.services.UserService;
 
 import jakarta.validation.Valid;
-import jakarta.websocket.server.PathParam;
 
 import com.example.backend.dto.UpdateProfileRequest;
 import com.example.backend.models.User;

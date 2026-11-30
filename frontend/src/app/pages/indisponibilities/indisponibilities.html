@@ -21,7 +21,7 @@
 		<div class="booking-panel">
 			<h3>Court</h3>
 			@for (court of courts(); track court.id) {
-				<div class="court-option" [class.selected]="selectedCourt()?.id === court.id" (click)="selectedCourt.set(court)">
+				<div class="court-option" [class.selected]="selectedCourt()?.id === court.id" (click)="changeSelectedCourt(court)">
 					<div>
 						<div class="name">{{ court.name }}</div>
 						<div class="type">{{ court.type | titlecase }}</div>
@@ -73,15 +73,13 @@
 				<div class="slot-grid">
 					@for (hour of range(START_HOURS, END_HOURS); track hour) {
 						@if (hour !== 13) {
-							<button type="button" class="slot slot-blockable">
+							@let indispo = getIndisponibility(selectedDay(), hour);
+							<button type="button" class="slot" [class.slot-unavailable]="!!indispo" (click)="selectedHour.set(hour)">
 								{{ hour }}h - {{ hour + 1 }}h
+								@if (!!indispo) { <em class="slot-reason">{{ indispo.reason }}</em> }
 							</button>
 						}
 					}
-					<button type="button" class="slot slot-unavailable">
-						9h - 10h
-						<em class="slot-reason">Entretien</em>
-					</button>
 				</div>
 			</div>
 		} @else {
@@ -149,27 +147,29 @@
 	</div>
 }
 
-<div class="modal-overlay" hidden>
-	<div class="modal" role="dialog" aria-modal="true" aria-labelledby="block-modal-title">
-		<div class="modal-head">
-			<h3 id="block-modal-title">Bloquer un créneau</h3>
-			<button type="button" class="modal-close" aria-label="Fermer">&times;</button>
+@if (selectedHour() !== 0) {
+	<div class="modal-overlay">
+		<div class="modal" role="dialog" aria-modal="true" aria-labelledby="block-modal-title">
+			<div class="modal-head">
+				<h3 id="block-modal-title">Bloquer un créneau</h3>
+				<button type="button" class="modal-close" aria-label="Fermer" (click)="selectedHour.set(0)">&times;</button>
+			</div>
+			<form (ngSubmit)="block()">
+				<p class="modal-slot-label">
+					<span id="block-form-court-label">{{ selectedCourt()?.name }} · {{ selectedCourt()?.type | titlecase }}, {{ selectedDay() | date: "EEE d MMM" | titlecase }}</span> — <strong id="block-form-slot-label">{{ selectedHour() }}h – {{ selectedHour() + 1 }}h</strong>
+				</p>
+				<div class="form-group">
+					<label for="block-raison">Raison du blocage</label>
+					<input type="text" name="raison" id="block-raison" [(ngModel)]="blockHourReason" placeholder="Ex: Entretien, cours collectif, tournoi…" required>
+				</div>
+				<div class="modal-actions">
+					<button type="submit" class="btn-primary">Bloquer ce créneau</button>
+					<button type="button" class="btn-outline btn-small" (click)="selectedHour.set(0)">Annuler</button>
+				</div>
+			</form>
 		</div>
-		<form>
-			<p class="modal-slot-label">
-                <span id="block-form-court-label">Salle de la Forge · Intérieur</span> — <strong id="block-form-slot-label">15h – 16h</strong>
-            </p>
-			<div class="form-group">
-				<label for="block-raison">Raison du blocage</label>
-				<input type="text" name="raison" id="block-raison" placeholder="Ex: Entretien, cours collectif, tournoi…" required>
-			</div>
-			<div class="modal-actions">
-				<button type="submit" class="btn-primary">Bloquer ce créneau</button>
-				<button type="button" class="btn-outline btn-small">Annuler</button>
-			</div>
-		</form>
 	</div>
-</div>
+}
 
 <div class="modal-overlay" hidden>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="unblock-modal-title">
@@ -311,7 +311,7 @@
 		<div class="block-head" style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px;">
             <div>
 			    <h3 style="margin-bottom: 4px;">Indisponibilités à venir</h3>
-			    <span class="block-count">XXX créneaux bloqués</span>
+			    <span class="block-count">{{ indisponibilities().length }} créneau{{ indisponibilities().length > 1 ? "x" : "" }} bloqué{{ indisponibilities().length > 1 ? "s" : "" }}</span>
             </div>
             <div class="dispo-actions-row">
                 <button type="button" class="btn-outline btn-small" id="open-recurring-modal">+ Bloquer un créneau récurrent</button>
@@ -327,15 +327,17 @@
 				<span>Actions</span>
 			</div>
 			<div id="dispo-list">
-			    <div class="dispo-table-row">
-					<span class="block-court">Salle de la Forge · Intérieur</span>
-					<span class="block-date">Dimanche 29 novembre</span>
-					<span class="block-hours">9h - 10h</span>
-					<span class="block-reason">Changement filet</span>
-					<span class="admin-actions">
-						<button type="button" class="btn-outline btn-small delete-btn">Débloquer</button>
-					</span>
-				</div>
+				@for (indispo of indisponibilities(); track indispo.id) {
+					<div class="dispo-table-row">
+						<span class="block-court">{{ indispo.court.name }} · {{ indispo.court.type | titlecase }}</span>
+						<span class="block-date">{{ indispo.startDate | date: "EEEE d MMMM" | titlecase }}</span>
+						<span class="block-hours">{{ indispo.startDate | date: "HH" }}h - {{ addOneHour(indispo.startDate) | date: "HH" }}h</span>
+						<span class="block-reason">{{ indispo.reason }}</span>
+						<span class="admin-actions">
+							<button type="button" class="btn-outline btn-small delete-btn">Débloquer</button>
+						</span>
+					</div>
+				}
 			</div>
 		</div>
 	</div>

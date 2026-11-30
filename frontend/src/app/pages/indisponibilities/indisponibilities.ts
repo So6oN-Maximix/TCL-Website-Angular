@@ -6,6 +6,8 @@ import { Court, COURT_TYPE, CourtType } from "../../cors/models/court.model";
 import { FormsModule } from "@angular/forms";
 import { HttpClient } from "@angular/common/http";
 import { ToastService } from "../../services/toast";
+import { AuthService } from "../../services/auth.service";
+import { Indisponibility } from "../../cors/models/indisponibility.model";
 
 @Component({
 	selector: "app-indisponibilities",
@@ -16,11 +18,14 @@ import { ToastService } from "../../services/toast";
 
 export class Indisponibilities {
 	private http = inject(HttpClient);
+	private auth = inject(AuthService);
 	private toast = inject(ToastService);
 
 	readonly START_HOURS = START_HOURS;
 	readonly END_HOURS = END_HOURS;
 	readonly COURT_TYPE = COURT_TYPE;
+
+	indisponibilities = signal<Indisponibility[]>([]);
 
 	selectedDay = signal<Date>(new Date());
 	currentWeek = signal<Date[]>(this.getWeekDays(new Date()));
@@ -32,15 +37,25 @@ export class Indisponibilities {
 	showAddCourtModal = signal(false);
 	courtData: Court = { id: 0, name: "", type: "INTERIEUR" };
 	selectedCourt = signal<Court | null>(null);
+
+	selectedHour = signal<number>(0);
+	blockHourReason = "";
 	
 	constructor(title: Title) { title.setTitle("Indisponibilités - TCL"); }
-	ngOnInit() { this.loadCourts(); }
+	ngOnInit() { this.loadCourts(); this.loadIndisponibilities(); }
 
 	loadCourts() {
 		this.http.get<Court[]>("http://localhost:8080/courts").subscribe({
 			next: data => {
 				this.courts.set(data);
 				this.selectedCourt.set(this.courts()[0]);
+			}
+		});
+	}
+	loadIndisponibilities() {
+		this.http.get<Indisponibility[]>("http://localhost:8080/indisponibilities").subscribe({
+			next: data => {
+				this.indisponibilities.set(data.filter(indispo => indispo.court.id === this.selectedCourt()?.id));
 			}
 		});
 	}
@@ -105,6 +120,7 @@ export class Indisponibilities {
 	}
 
 	toggleAddForm() {
+		console.log(this.indisponibilities());
 		this.isEditing.set(false);
 		this.courtData = { id: 0, name: "", type: "INTERIEUR" };
 		this.showAddCourtModal.update(v => !v);
@@ -169,5 +185,63 @@ export class Indisponibilities {
 				this.loadCourts();
 			}
 		});
+	}
+
+	block() {
+		if (!this.blockHourReason) {
+			this.toast.send("Veuillez saisir une raison", "info");
+			return;
+		}
+		if (!this.selectedCourt()?.id || !this.selectedDay() || !this.selectedHour()) {
+			this.toast.send("Champs manquants", "info");
+			return;
+		}
+		const startDate = new Date(this.selectedDay());
+		startDate.setHours(this.selectedHour());
+		const payload = {
+			courtId: this.selectedCourt()?.id,
+			reason: this.blockHourReason,
+			startDate,
+			userId: this.auth.user()?.id
+		}
+		console.log(payload.userId);
+		this.http.post("http://localhost:8080/indisponibilities/add", payload).subscribe({
+			next: () => {
+				this.blockHourReason = "";
+				this.selectedHour.set(0);
+				this.toast.send("Indisponibilité ajoutée");
+				this.loadIndisponibilities();
+			},
+			error: err => {
+				console.error(err);
+				this.toast.send("Erreur lors de la création de l'indisponibilité", "error");
+			}
+		});
+	}
+
+	getIndisponibility(day: Date, hour: number): Indisponibility | undefined {
+		const slotStart = new Date(day);
+		slotStart.setHours(hour, 0, 0, 0);
+
+		const slotEnd = new Date(day);
+		slotEnd.setHours(hour + 1, 0, 0, 0);
+
+		return this.indisponibilities().find(indispo => {
+			const indispoStart = new Date(indispo.startDate);
+			const indispoEnd = new Date(indispo.startDate);
+			indispoEnd.setHours(indispoEnd.getHours() + 1);
+			return indispoStart < slotEnd && indispoEnd > slotStart;
+		});
+	}
+
+	changeSelectedCourt(court: Court) {
+		this.selectedCourt.set(court);
+		this.loadIndisponibilities();
+	}
+
+	addOneHour(date: Date) {
+		const d = new Date(date);
+		d.setHours(d.getHours() + 1);
+		return d;
 	}
 }
