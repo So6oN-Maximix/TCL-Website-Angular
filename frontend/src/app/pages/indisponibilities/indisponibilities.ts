@@ -35,6 +35,7 @@ export class Indisponibilities {
 	showDeleteModal = signal(false);
 	showBlockModal = signal(false);
 	showUnblockModal = signal(false);
+	showRecuringBlock = signal(false);
 	selectedIndispo = signal<Indisponibility | null>(null);
 	
 	showAddCourtModal = signal(false);
@@ -118,6 +119,14 @@ export class Indisponibilities {
 		return this.currentWeek().some(date => date.toDateString() === today);
 	}
 
+	isBeforeNow(day: Date) {
+		const today = new Date();
+		today.setHours(0, 0, 0, 0);
+		return day < today;
+	}
+
+	isHourPassed(hour: number) { return hour <= (new Date()).getHours(); }
+
 	switchWeek(change: number) {
 		const nextDate = new Date(this.selectedDay());
 		nextDate.setDate(nextDate.getDate() + 7 * change);
@@ -126,7 +135,6 @@ export class Indisponibilities {
 	}
 
 	toggleAddForm() {
-		console.log(this.indisponibilities());
 		this.isEditing.set(false);
 		this.courtData = { id: 0, name: "", type: "INTERIEUR" };
 		this.showAddCourtModal.update(v => !v);
@@ -210,7 +218,6 @@ export class Indisponibilities {
 			startDate,
 			userId: this.auth.user()?.id
 		}
-		console.log(payload.userId);
 		this.http.post("http://localhost:8080/indisponibilities/add", payload).subscribe({
 			next: () => {
 				this.blockHourReason = "";
