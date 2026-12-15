@@ -211,53 +211,36 @@
 				<button type="button" class="modal-close" id="recurring-modal-close" aria-label="Fermer" (click)="showRecuringBlock.set(false)">&times;</button>
 			</div>
 
-			<form id="recurring-form">
+			<form (ngSubmit)="recuringBlock()">
 				<div class="form-group">
 					<label for="recurring-court">Court</label>
-					<select id="recurring-court" name="court" required>
-						<option value="1">Court 1 · Extérieur</option>
-						<option value="2">Court 2 · Couvert</option>
+					<select id="recurring-court" name="court" [(ngModel)]="recurringBlockData.courtId" required>
+						@for (court of courts(); track court.id) {
+							<option [value]="court.id">{{ court.name }} · {{ court.type | titlecase }}</option>
+						}
 					</select>
 				</div>
 
 				<div class="form-group">
 					<label for="recurring-raison">Raison</label>
-					<input type="text" id="recurring-raison" name="raison" placeholder="Ex: Cours collectif du mardi" required>
+					<input type="text" id="recurring-raison" name="raison" [(ngModel)]="recurringBlockData.reason" placeholder="Ex: Cours collectif du mardi" required>
 				</div>
 
 				<div class="form-group-cols">
 					<div class="form-group">
 						<label for="recurring-heure-debut">Heure de début</label>
-						<select id="recurring-heure-debut" name="heureDebut" required>
-							<option value="9">9h00</option>
-							<option value="10">10h00</option>
-							<option value="11">11h00</option>
-							<option value="12">12h00</option>
-							<option value="14" selected>14h00</option>
-							<option value="15">15h00</option>
-							<option value="16">16h00</option>
-							<option value="17">17h00</option>
-							<option value="18">18h00</option>
-							<option value="19">19h00</option>
-							<option value="20">20h00</option>
-							<option value="21">21h00</option>
+						<select id="recurring-heure-debut" name="heureDebut" [(ngModel)]="recurringBlockData.startHour" required>
+							@for (hour of range(START_HOURS, END_HOURS); track hour) {
+								@if (hour !== 13) { <option [value]="hour">{{ hour }}h00</option> }
+							}
 						</select>
 					</div>
 					<div class="form-group">
 						<label for="recurring-heure-fin">Heure de fin</label>
-						<select id="recurring-heure-fin" name="heureFin" required>
-							<option value="10">10h00</option>
-							<option value="11">11h00</option>
-							<option value="12">12h00</option>
-							<option value="13">13h00</option>
-							<option value="15" selected>15h00</option>
-							<option value="16">16h00</option>
-							<option value="17">17h00</option>
-							<option value="18">18h00</option>
-							<option value="19">19h00</option>
-							<option value="20">20h00</option>
-							<option value="21">21h00</option>
-							<option value="22">22h00</option>
+						<select id="recurring-heure-fin" name="heureFin" [(ngModel)]="recurringBlockData.endHour" required>
+							@for (hour of range(START_HOURS, END_HOURS); track hour) {
+								@if (hour !== 13) { <option [value]="hour + 1">{{ hour + 1 }}h00</option> }
+							}
 						</select>
 					</div>
 				</div>
@@ -265,33 +248,29 @@
 				<div class="form-group">
 					<label>Se répète chaque</label>
 					<div class="weekday-picker" id="weekday-picker">
-						<button type="button" class="weekday-pill" data-day="1">L</button>
-						<button type="button" class="weekday-pill" data-day="2">M</button>
-						<button type="button" class="weekday-pill" data-day="3">M</button>
-						<button type="button" class="weekday-pill" data-day="4">J</button>
-						<button type="button" class="weekday-pill" data-day="5">V</button>
-						<button type="button" class="weekday-pill" data-day="6">S</button>
-						<button type="button" class="weekday-pill" data-day="0">D</button>
+						@for (day of days; track day.value) {
+							<button type="button" class="weekday-pill" [class.selected]="this.selectedDays().includes(day.value)" (click)="toggleSelectedDay(day.value)">{{ day.label }}</button>
+						}
 					</div>
 				</div>
 
 				<div class="form-group">
 					<label for="recurring-start-date">À partir du</label>
-					<input type="date" id="recurring-start-date" name="startDate" required>
+					<input type="date" id="recurring-start-date" name="startDate" [(ngModel)]="recurringBlockData.startDate" required>
 				</div>
 
 				<div class="form-group">
 					<label>Se termine</label>
 					<div class="recurrence-end-options">
 						<label class="radio-line">
-							<input type="radio" name="recurrenceEnd" value="on-date" checked>
+							<input type="radio" name="recurrenceEnd" value="on-date" (change)="selectedEnd.set('on-date')" [checked]="selectedEnd() === 'on-date'">
 							Le
-							<input type="date" id="recurring-end-date" name="dateFin" class="inline-date">
+							<input type="date" id="recurring-end-date" name="dateFin" class="inline-date" [(ngModel)]="recurringBlockData.endDate" [disabled]="selectedEnd() !== 'on-date'">
 						</label>
 						<label class="radio-line">
-							<input type="radio" name="recurrenceEnd" value="after-count">
+							<input type="radio" name="recurrenceEnd" value="after-count" (change)="selectedEnd.set('after-count')" [checked]="selectedEnd() === 'after-count'">
 							Dans
-							<input type="number" id="recurring-occurrences" name="occurrences" class="inline-number" min="1" max="52" value="1" disabled>
+							<input type="number" id="recurring-occurrences" name="occurrences" class="inline-number" min="1" max="52" value="1" [(ngModel)]="recurringBlockData.count" [disabled]="selectedEnd() !== 'after-count'">
 							semaines
 						</label>
 					</div>

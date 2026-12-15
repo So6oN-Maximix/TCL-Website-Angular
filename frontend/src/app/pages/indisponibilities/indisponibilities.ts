@@ -35,7 +35,6 @@ export class Indisponibilities {
 	showDeleteModal = signal(false);
 	showBlockModal = signal(false);
 	showUnblockModal = signal(false);
-	showRecuringBlock = signal(false);
 	selectedIndispo = signal<Indisponibility | null>(null);
 	
 	showAddCourtModal = signal(false);
@@ -45,14 +44,40 @@ export class Indisponibilities {
 	selectedHour = signal<number>(0);
 	blockHourReason = "";
 	
+	days = [
+		{ label: 'L', value: 1 },
+		{ label: 'M', value: 2 },
+		{ label: 'M', value: 3 },
+		{ label: 'J', value: 4 },
+		{ label: 'V', value: 5 },
+		{ label: 'S', value: 6 },
+		{ label: 'D', value: 0 },
+	];
+	showRecuringBlock = signal(false);
+	selectedDays = signal<Number[]>([]);
+	selectedEnd = signal<string>("on-date");
+	recurringBlockData = {
+		courtId: 0,
+		reason: "",
+		startHour: 0,
+		endHour: 0,
+		startDate: "",
+		endDate: "",
+		count: 0
+	};
+	
 	constructor(title: Title) { title.setTitle("Indisponibilités - TCL"); }
-	ngOnInit() { this.loadCourts(); this.loadIndisponibilities(); }
+	ngOnInit() {
+		this.loadCourts();
+		this.loadIndisponibilities();
+	}
 
 	loadCourts() {
 		this.http.get<Court[]>("http://localhost:8080/courts").subscribe({
 			next: data => {
 				this.courts.set(data);
 				this.selectedCourt.set(this.courts()[0]);
+				this.loadRecuringBlockData();
 			}
 		});
 	}
@@ -65,6 +90,17 @@ export class Indisponibilities {
 				);
 			}
 		});
+	}
+	loadRecuringBlockData() {
+		this.recurringBlockData = {
+			courtId: this.courts()[0].id,
+			reason: "",
+			startHour: START_HOURS,
+			endHour: START_HOURS + 1,
+			startDate: "",
+			endDate: "",
+			count: 0
+		};
 	}
 
 	range(start: number, end: number): number[] { return Array.from({ length: end - start + 1 }, (_, i) => start + i); }
@@ -125,7 +161,7 @@ export class Indisponibilities {
 		return day < today;
 	}
 
-	isHourPassed(hour: number) { return hour <= (new Date()).getHours(); }
+	isHourPassed(hour: number) { return hour <= (new Date()).getHours() && this.selectedDay() <= new Date(); }
 
 	switchWeek(change: number) {
 		const nextDate = new Date(this.selectedDay());
@@ -279,12 +315,66 @@ export class Indisponibilities {
 			next: () => {
 				this.selectedIndispo.set(null);
 				this.showUnblockModal.set(false);
-				this.toast.send("Indisponibilités supprimée");
+				this.toast.send("Indisponibilité supprimée");
 				this.loadIndisponibilities();
 			},
 			error: err => {
 				console.error(err);
 				this.toast.send("Erreur lors de la suppression de l'indisponibilité", "error");
+			}
+		});
+	}
+	
+
+	toggleSelectedDay(day: Number) {
+		this.selectedDays.update(days => days.includes(day) ? days.filter(d => d !== day) : [...days, day]);
+	}
+	recuringBlock() {
+		const data = this.recurringBlockData;
+		if (!data.courtId || !data.reason.trim() || !data.startDate) {
+			this.toast.send("Veuillez remplir tous les champs obligatoires", "info");
+			return;
+		}
+		if (data.endHour <= data.startHour) {
+			this.toast.send("L'heure de fin doit être après l'heure de début", "info");
+			return;
+		}
+		if (this.selectedDays().length === 0) {
+			this.toast.send("Sélectionnez au moins un jour de la semaine", "info");
+			return;
+		}
+		if (this.selectedEnd() === "on-date" && !data.endDate) {
+			this.toast.send("Veuillez sélectionner une date de fin", "info");
+			return;
+		}
+		if (this.selectedEnd() === "after-count" && (!data.count || data.count < 1)) {
+			this.toast.send("Veuillez saisir un nombre de semaines valide", "info");
+			return;
+		}
+
+		const payload = {
+			courtId: data.courtId,
+			reason: data.reason.trim(),
+			startHour: data.startHour,
+			endHour: data.endHour,
+			daysOfWeek: this.selectedDays(),
+			startDate: data.startDate,
+			endType: this.selectedEnd(),
+			endDate: this.selectedEnd() === "on-date" ? data.endDate : null,
+			weeksCount: this.selectedEnd() === "after-count" ? data.count : null,
+			userId: this.auth.user()?.id
+		};
+		this.http.post<Indisponibility[]>("http://localhost:8080/indisponibilities/add-recurring", payload).subscribe({
+			next: created => {
+				this.toast.send(`${created.length} créneau${created.length > 1 ? "x" : ""} d'indisponibilité créé${created.length > 1 ? "s" : ""}`);
+				this.showRecuringBlock.set(false);
+				this.selectedDays.set([]);
+				this.loadRecuringBlockData();
+				this.loadIndisponibilities();
+			},
+			error: err => {
+				console.error(err);
+				this.toast.send("Erreur lors de la création des indisponibilités", "error");
 			}
 		});
 	}

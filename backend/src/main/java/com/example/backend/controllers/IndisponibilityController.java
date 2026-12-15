@@ -3,6 +3,7 @@ package com.example.backend.controllers;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.backend.dto.CreateIndisponibilityRequest;
+import com.example.backend.dto.CreateRecurringIndisponibilityRequest;
 import com.example.backend.models.Indisponibility;
 import com.example.backend.services.IndisponibilityService;
 
@@ -30,4 +31,5 @@ public class IndisponibilityController {
         indisponibilityService.deleteIndispo(id);
         return ResponseEntity.noContent().build();
     }
+    @PostMapping("/add-recurring") public List<Indisponibility> addRecurringIndispo(@RequestBody CreateRecurringIndisponibilityRequest request) { return indisponibilityService.addRecurringIndispo(request); }
 }

@@ -1,7 +1,14 @@
 package com.example.backend.services;
 
+import java.time.DayOfWeek;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -15,6 +22,7 @@ import com.example.backend.models.Indisponibility;
 import com.example.backend.repositories.CourtRepository;
 import com.example.backend.repositories.IndisponibilityRepository;
 import com.example.backend.repositories.UserRepository;
+import com.example.backend.dto.CreateRecurringIndisponibilityRequest;
 
 import jakarta.transaction.Transactional;
 
@@ -49,5 +57,40 @@ public class IndisponibilityService {
     @Transactional public void deleteIndispo(Long id) {
         if (!indisponibilityRepository.existsById(id)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         indisponibilityRepository.deleteById(id);
+    }
+
+    @Transactional public List<Indisponibility> addRecurringIndispo(CreateRecurringIndisponibilityRequest request) {
+        LocalDate endLimit = "after-count".equals(request.endType())
+            ? request.startDate().plusWeeks(request.weeksCount()).minusDays(1)
+            : request.endDate();
+
+        if (endLimit == null || endLimit.isBefore(request.startDate())) throw new IllegalArgumentException("Date de fin invalide");
+
+        Set<DayOfWeek> targetDays = request.daysOfWeek().stream()
+            .map(d -> d == 0 ? DayOfWeek.SUNDAY : DayOfWeek.of(d))
+            .collect(Collectors.toSet());
+
+        List<Indisponibility> created = new ArrayList<>();
+        for (LocalDate date = request.startDate(); !date.isAfter(endLimit); date = date.plusDays(1)) {
+            if (!targetDays.contains(date.getDayOfWeek())) continue;
+
+            for (int hour = request.startHour(); hour < request.endHour(); hour++) {
+                if (hour == 13) continue;
+
+                Instant slotStart = date.atTime(hour, 0)
+                    .atZone(ZoneId.systemDefault())
+                    .toInstant();
+
+                CreateIndisponibilityRequest singleReq = new CreateIndisponibilityRequest(
+                    null,
+                    request.courtId(),
+                    request.reason(),
+                    slotStart,
+                    request.userId()
+                );
+                created.add(addIndispo(singleReq));
+            }
+        }
+        return created;
     }
 }
